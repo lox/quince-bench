@@ -18,7 +18,7 @@ The candidates detect both defects. Only one reaches the author, despite four co
 
 Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups and grades from a diff and anonymised claims. It hasn't been calibrated against independent human judgments yet. The review runner is still planned.
 
-We reserved 25 of ReviewBench's frozen PRs for calibration. The first pass over the other 194 yielded **502 provisional root causes across 137 PRs** for development. You can [replay 14 regressions](corpus/reviewbench.tar.age) on the base, head and a local repair. None count toward verified recall yet.
+We reserved 25 of ReviewBench's frozen PRs for calibration. The first pass over the other 194 yielded **502 provisional root causes across 137 PRs** for development. For a small reviewer trial, start with [25 replayable regressions across 17 PRs](corpus/reviewbench.tar.age). None count toward verified recall yet.
 
 - [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
 - [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.
