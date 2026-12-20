@@ -1,6 +1,6 @@
 # Corpus acceptance criteria
 
-Use [ReviewBench's frozen changes](../corpus/reviewbench.tar.age) as the public corpus. Keep 25 PRs for [judge calibration](calibration.md). Audit the other 194 PRs in manifest order, before looking at reviewer output. Preserve upstream labels and scores separately. Quince Bench supplies its own decisions about which defects count.
+These are the requirements for including a case in a published comparison. The [ReviewBench audit](../corpus/) records provisional decisions. Even a successful replay still needs independent review and rights clearance. See the [methodology](methodology.md) for how admitted cases affect scores.
 
 ## Verify what changed
 
@@ -24,11 +24,11 @@ Match controls by project, change size and risk. Include plausible traps, such a
 
 Treat the public corpus as exposed. Flag repositories shared with calibration and never claim an unseen evaluation on public cases. Defer a private holdout until permissioned unpublished changes and controls are available. Reserve those before tuning, exclude calibration overlaps and keep projects, forks, related fixes and near-duplicates together. Record dates and known exposure.
 
-Keep active holdouts outside the public repository. Limit submissions, return aggregate results only and replace cases before releasing them. Never tune on holdout feedback and then claim the same set is unseen.
+Keep active holdouts out of public plaintext. Only store an encrypted archive here if you have permission to distribute the ciphertext. Limit submissions, return aggregate results only and replace cases before releasing them. Never tune on holdout feedback and then claim the same set is unseen.
 
 ## Make runs replayable
 
-Give each reviewer an isolated checkout with only base and head content and the diff. Exclude later history, issue discussions, reference labels, repair patches and hidden checks. Restrict network access to declared model endpoints. Collect published findings as JSON and accept a separate optional candidate stream.
+Give each reviewer an isolated checkout with the base and head content, the diff and frozen PR title and body. Exclude later history, issue discussions, reference labels, repair patches and hidden checks. Restrict network access to declared model endpoints. Collect published findings as JSON and accept a separate optional candidate stream.
 
 Pin snapshot hashes, environment and reviewer image digests, model revisions, prompts, settings, budgets, retry policy, rubric and judge version. Save raw outputs, selection records, timings, costs and adjudications. Replaying saved decisions should reproduce the exact totals. A fresh model run can differ.
 
@@ -36,4 +36,4 @@ Pin snapshot hashes, environment and reviewer image digests, model revisions, pr
 
 Record provenance, license, attribution and redistribution permission separately for source, patches, tests, discussions and annotations. Remove personal data and secrets. Publish only cleared material. Where permitted, provide a fetch recipe pinned by hash instead of redistributing source. Otherwise omit the case.
 
-Proposed licenses are MIT for the harness and CC BY 4.0 for original labels. Neither would relicense upstream material.
+The [ReviewBench MIT notice](../corpus/REVIEWBENCH-LICENSE) covers ReviewBench material. It does not relicense the projects under review. MIT for the Quince Bench harness and CC BY 4.0 for original labels are proposals only. Neither license has been granted here.

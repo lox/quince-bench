@@ -1,17 +1,23 @@
 # Judge one review
 
-The judge proposes decisions for human review. It sends the entire diff, context, reference descriptions and claim text to the endpoint you choose. Only send material cleared for that provider. A remote call can cost money. Running the scorer alone makes no requests.
+The [judge](../judge.go) asks an LLM to match claims to causes and grade them using the [embedded rubric](../judge.md). It reads one completed review and returns a JSON array containing one set of proposed decisions. You can skip this step if you already have [saved judgments](scoring.md).
 
-Use a Chat Completions endpoint that supports JSON object mode. Set `MODEL` to a pinned model ID, `ENDPOINT` to the full HTTPS URL (local HTTP also works), and `QUINCE_BENCH_API_KEY` to the optional bearer credential for that endpoint. With Go 1.24 or later:
+**This can cost money.** The endpoint receives the entire diff, context, reference descriptions and claim text. Only send material cleared for that provider. Keep inputs and verdicts private unless you have permission to share them.
+
+## Try a synthetic case
+
+After [setup](../README.md#try-the-scorer-offline), export `MODEL` (a pinned model ID) and `ENDPOINT` (the full Chat Completions URL). The endpoint must support JSON object mode over HTTPS or local HTTP. If it needs a bearer token, supply `QUINCE_BENCH_API_KEY` through your environment. From the repository root:
 
 ```sh
-go run . -judge "$MODEL" -endpoint "$ENDPOINT" < testdata/case.json > judgments.json &&
-go run . < judgments.json
+mise run judge < testdata/case.json > judgments.json &&
+mise run score < judgments.json
 ```
+
+Inspect `judgments.json` before interpreting the scores. [This example](../testdata/case.json) asks about one lost write and three claims. It is a different example from the [two-defect scorer fixture](../testdata/reviews.json). A model can return different decisions on successive calls.
 
 ## Prepare the evidence before judging
 
-Start from [the synthetic case](../testdata/case.json). Supply one completed PR review, including its `diff` and any relevant source excerpts in `context`. Include enough surrounding code to test causal claims. The CLI never fetches additional context or truncates the change. Check the model's context budget first.
+Start with a `pr` key and a [list of references](../corpus/#prepare-a-review). Add the full `diff`, relevant source excerpts in `context` and the reviewer's `claims`. The CLI never fetches additional context or truncates the change. Check the model's context budget first.
 
 - Freeze one reference per [verified cause](corpus.md). Put the trigger, cause, consequence and supporting evidence in `description`. Use unique IDs outside the reserved `pending:` prefix. Only clean controls have `clean: true` and an empty reference list.
 - Split independent claims first. Include the original text and location in `text`. Remove reviewer signatures, severity prefixes and prior verdicts from free text. The CLI hides structured IDs, stage and severity, and orders aliases by text hash. It cannot anonymise prose.

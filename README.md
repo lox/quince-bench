@@ -1,26 +1,42 @@
 # Quince Bench
 
-An open benchmark for AI code review. Does the reviewer catch regressions introduced by a pull request, explain how to fix them, and know when to say nothing?
+Quince Bench evaluates AI code reviewers on real pull requests. Did the reviewer catch the bug the change introduced? Could the author fix it from the comment? How much noise did they have to read?
 
-Suppose switching workspaces cancels a pending save. Three buttons call the same faulty code. One comment on the shared store can tell the author exactly what to fix. Posting the same warning on all three buttons shouldn't earn a better score.
+**[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md)
 
-Quince Bench counts **one detection per verified root cause** anywhere in the review. It scores what the author actually sees. Reviewers that also record unpublished candidates can measure what they lost during selection.
+## Try the scorer offline
 
-## Score saved judgments
-
-With Go 1.24 or later, run the synthetic example:
+Install [mise](https://mise.jdx.dev/getting-started.html). From the repository root, inspect [mise.toml](mise.toml), then run:
 
 ```sh
-go run . < testdata/reviews.json
+mise trust
+mise install
+mise run check
+mise run score < testdata/reviews.json
 ```
 
-The candidates detect both defects. Only one reaches the author, despite four comments about the cancelled write. The JSON report identifies the lost claim and counts three duplicates.
+This installs the pinned Go toolchain, runs the tests and scores [saved synthetic judgments](testdata/reviews.json). No private key or model call is needed. The report shows where a useful finding disappeared:
 
-Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups and grades from a diff and anonymised claims. It hasn't been calibrated against independent human judgments yet. The review runner is still planned.
+| Stage | Defects detected | Actionable fixes |
+| --- | ---: | ---: |
+| `candidates` · before filtering | 2/2 | 1/2 |
+| `published_with_capture` · shown to the author | 1/2 | 1/2 |
 
-We reserved 25 of ReviewBench's frozen PRs for calibration. The first pass over the other 194 yielded **502 provisional root causes across 137 PRs** for development. For a small reviewer trial, start with [25 replayable regressions across 17 PRs](corpus/reviewbench.tar.age). None count toward verified recall yet.
+`lost` names the withheld claim (`adapter`) that explained the second defect. The author saw a vague warning about it, four claims about the first defect and one possible new bug. [Work through all six published claims](docs/scoring.md#read-the-example-report).
 
-- [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
-- [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.
-- [Calibration plan](docs/calibration.md): how to check the judge against independent human decisions before comparing reviewers.
-- [ReviewBench development cases](corpus/reviewbench.tar.age): audit decisions, evidence and provisional judge inputs across severity levels.
+## What you can run
+
+Run `mise tasks` to list the commands. Only `mise run judge` calls a model.
+
+| Task | What it does |
+| --- | --- |
+| [Replay a regression](corpus/#replay-a-regression) | Check the same behaviour before a PR, after the change and after a local repair. Requires an archive key, Linux and extra tools. |
+| [Prepare a review](corpus/#prepare-a-review) | Select the reference defects. Run your own reviewer separately, without showing it the answers. |
+| [Judge the claims](docs/judge.md) | An optional LLM compares each claim with the code and references. Inspect its proposed matches, grades and citations. This can cost money. |
+| [Score the decisions](docs/scoring.md) | The offline Go scorer counts detections, actionable fixes, duplicates, possible new bugs and selection losses. |
+
+## What the data supports
+
+We reserved 25 of ReviewBench's 219 public PRs for [judge calibration](docs/calibration.md). Our audit of the other 194 yielded **502 provisional causes across 137 PRs** for development. Of these, **25 regressions across 17 PRs** have repeatable checks.
+
+These cases are for testing reviewers and the evaluation process. We still need [independent human review, rights clearance and clean PRs](docs/corpus.md) before publishing comparable scores. This repository does not run a reviewer or publish a leaderboard.

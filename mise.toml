@@ -1,0 +1,41 @@
+[tools]
+go = "1.26.8"
+
+[tasks.check]
+description = "Check Go formatting and run the tests without a model"
+shell = "sh -ec"
+run = """
+unformatted=$(gofmt -l *.go)
+if [ -n "$unformatted" ]; then
+    echo "Run gofmt on: $unformatted" >&2
+    exit 1
+fi
+go test -vet=all .
+"""
+
+[tasks.score]
+description = "Score a JSON array of saved judgments from stdin, offline"
+raw = true
+run = "go run . --"
+
+[tasks.judge]
+description = "Send one case from stdin to MODEL at ENDPOINT for grading"
+shell = "sh -c"
+raw = true
+run = 'go run . -judge "${MODEL:?Set MODEL}" -endpoint "${ENDPOINT:?Set ENDPOINT}"'
+
+[tasks.replay-setup]
+description = "Install the Node and Python dependencies for the Linux replay checks"
+dir = "corpus/reviewbench/replay"
+tools = { node = "22.20.0", uv = "0.12.9" }
+run = """
+npm ci --ignore-scripts --no-audit --no-fund
+uv pip install --target .deps --only-binary :all: --python /usr/bin/python3 -r requirements.txt
+"""
+
+[tasks.replay]
+description = "Reproduce one regression by ID or all of them on Linux"
+dir = "corpus/reviewbench/replay"
+tools = { node = "22.20.0", dotnet = "10.0.102" }
+raw_args = true
+run = "python3 replay.py"
