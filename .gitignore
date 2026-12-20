@@ -1,0 +1,11 @@
+# Only encrypted bundles and public corpus documentation belong in Git.
+/corpus/*
+!/corpus/README.md
+!/corpus/REVIEWBENCH-LICENSE
+!/corpus/*.tar.age
+/corpus/*/
+/runs/*
+!/runs/*.tar.age
+/runs/*/
+/judgments.json
+*.agekey

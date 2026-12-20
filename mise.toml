@@ -1,17 +1,36 @@
 [tools]
 go = "1.26.8"
+age = "1.4.0"
 
 [tasks.check]
-description = "Check Go formatting and run the tests without a model"
+description = "Check tracked archives, Go formatting and tests without a key or model"
 shell = "sh -ec"
 run = """
-unformatted=$(gofmt -l *.go)
+python3 results.py check
+python3 -B -m unittest test_results
+set -- *.go
+if [ -d corpus/reviewbench/replay ]; then
+    set -- "$@" corpus/reviewbench/replay/testdata/*.go
+fi
+unformatted=$(gofmt -l "$@")
 if [ -n "$unformatted" ]; then
     echo "Run gofmt on: $unformatted" >&2
     exit 1
 fi
 go test -vet=all .
 """
+
+[tasks."results:encrypt"]
+description = "Encrypt corpus/NAME or runs/NAME to a sibling .tar.age archive"
+run = "python3 results.py encrypt"
+
+[tasks."results:verify"]
+description = "Authenticate a corpus or run archive with AGE_IDENTITY without unpacking it"
+run = "python3 results.py verify"
+
+[tasks."results:decrypt"]
+description = "Restore a corpus or run with AGE_IDENTITY into a new ignored directory"
+run = "python3 results.py decrypt"
 
 [tasks.score]
 description = "Score a JSON array of saved judgments from stdin, offline"
@@ -24,9 +43,15 @@ shell = "sh -c"
 raw = true
 run = 'go run . -judge "${MODEL:?Set MODEL}" -endpoint "${ENDPOINT:?Set ENDPOINT}"'
 
+[tasks.require-corpus]
+hide = true
+shell = "sh -ec"
+run = "test -f corpus/reviewbench/replay/inputs.json || { echo 'Decrypt corpus/reviewbench first (see corpus/README.md)' >&2; exit 1; }"
+
 [tasks.replay-setup]
 description = "Install the Node and Python dependencies for the Linux replay checks"
 dir = "corpus/reviewbench/replay"
+depends = ["require-corpus"]
 tools = { node = "22.20.0", uv = "0.12.9" }
 run = """
 npm ci --ignore-scripts --no-audit --no-fund
@@ -36,6 +61,7 @@ uv pip install --target .deps --only-binary :all: --python /usr/bin/python3 -r r
 [tasks.replay]
 description = "Reproduce one regression by ID or all of them on Linux"
 dir = "corpus/reviewbench/replay"
+depends = ["require-corpus"]
 tools = { node = "22.20.0", dotnet = "10.0.102" }
 raw_args = true
 run = "python3 replay.py"

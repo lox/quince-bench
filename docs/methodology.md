@@ -2,7 +2,7 @@
 
 We measure whether an AI reviewer explains a regression well enough for a pull request author to fix it. **Recall counts distinct defects. Precision counts every claim the author has to read**, including duplicates and claims that match no known defect.
 
-The [public PRs](../corpus/) are development data. Anyone can score saved decisions. Reproducing specific regressions requires access to the encrypted evidence. We have no independently approved reference set, clean controls or validated reviewer rankings yet.
+The [public PRs](../corpus/) are development data. Anyone can score saved decisions. Reproducing specific regressions requires [access to the encrypted evidence](results.md). We have no independently approved reference set, clean controls or validated reviewer rankings yet.
 
 ## What changed from ReviewBench
 

@@ -24,7 +24,7 @@ Match controls by project, change size and risk. Include plausible traps, such a
 
 Treat the public corpus as exposed. Flag repositories shared with calibration and never claim an unseen evaluation on public cases. Defer a private holdout until permissioned unpublished changes and controls are available. Reserve those before tuning, exclude calibration overlaps and keep projects, forks, related fixes and near-duplicates together. Record dates and known exposure.
 
-Keep active holdouts out of public plaintext. Only store an encrypted archive here if you have permission to distribute the ciphertext. Limit submissions, return aggregate results only and replace cases before releasing them. Never tune on holdout feedback and then claim the same set is unseen.
+Keep active holdouts out of public plaintext. Only store an [encrypted archive](results.md) here if you have permission to distribute the ciphertext. Limit submissions, return aggregate results only and replace cases before releasing them. Never tune on holdout feedback and then claim the same set is unseen.
 
 ## Make runs replayable
 

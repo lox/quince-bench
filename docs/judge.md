@@ -17,7 +17,7 @@ Inspect `judgments.json` before interpreting the scores. [This example](../testd
 
 ## Prepare the evidence before judging
 
-Start with a `pr` key and a [list of references](../corpus/#prepare-a-review). Add the full `diff`, relevant source excerpts in `context` and the reviewer's `claims`. The CLI never fetches additional context or truncates the change. Check the model's context budget first.
+Start with a `pr` key and a [list of references](../corpus/#prepare-a-review). Add the full `diff`, relevant source excerpts in `context` and the reviewer's `claims`. The CLI never fetches additional context or truncates the change. Check the model's context budget first. For real reviews, save inputs and decisions in an [ignored run directory](results.md#save-a-run).
 
 - Freeze one reference per [verified cause](corpus.md). Put the trigger, cause, consequence and supporting evidence in `description`. Use unique IDs outside the reserved `pending:` prefix. Only clean controls have `clean: true` and an empty reference list.
 - Split independent claims first. Include the original text and location in `text`. Remove reviewer signatures, severity prefixes and prior verdicts from free text. The CLI hides structured IDs, stage and severity, and orders aliases by text hash. It cannot anonymise prose.

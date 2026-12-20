@@ -18,8 +18,11 @@ Grouping by common repair gives **604 proposed causes across 147 PRs**. Of 92 gr
 
 ## Replay a regression
 
-The [encrypted archive](reviewbench.tar.age) contains per-PR decisions, evidence and replay code, including local repairs. Use age to decrypt the archive and restore its contents under `corpus/reviewbench/`.
+The [encrypted archive](reviewbench.tar.age) contains per-PR decisions, evidence and replay code, including local repairs. With [an authorised identity](../docs/results.md), run from the repository root:
 
+```sh
+mise run results:decrypt corpus/reviewbench
+```
 
 Read `corpus/reviewbench/replay/README.md` for Linux prerequisites. Inspect the restored code before running `mise run replay-setup` and `mise run replay` on a disposable host. The 25 checks across 17 PRs require a passing base, the specific expected failure on head and a passing repair. Keep the output private.
 

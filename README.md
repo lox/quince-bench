@@ -2,7 +2,7 @@
 
 Quince Bench evaluates AI code reviewers on real pull requests. Did the reviewer catch the bug the change introduced? Could the author fix it from the comment? How much noise did they have to read?
 
-**[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md)
+**[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md) · [Encrypted evidence](docs/results.md)
 
 ## Why a separate benchmark?
 
@@ -14,7 +14,7 @@ We kept ReviewBench's frozen PRs and built a separate scorer. **One root cause e
 
 ## Try the scorer offline
 
-Install [mise](https://mise.jdx.dev/getting-started.html). From the repository root, inspect [mise.toml](mise.toml), then run:
+Use a Git clone with Python 3.12+ and [mise](https://mise.jdx.dev/getting-started.html). From the repository root, inspect [mise.toml](mise.toml), then run:
 
 ```sh
 mise trust
@@ -23,7 +23,7 @@ mise run check
 mise run score < testdata/reviews.json
 ```
 
-This installs the pinned Go toolchain, runs the tests and scores [saved synthetic judgments](testdata/reviews.json). No private key or model call is needed. The report shows where a useful finding disappeared:
+This installs Go and age, checks the staged files, runs the tests and scores [saved synthetic judgments](testdata/reviews.json). No private key or model call is needed. The report shows where a useful finding disappeared:
 
 | Stage | Defects detected | Actionable fixes |
 | --- | ---: | ---: |
@@ -34,7 +34,7 @@ This installs the pinned Go toolchain, runs the tests and scores [saved syntheti
 
 ## What you can run
 
-Run `mise tasks` to list the commands. Only `mise run judge` calls a model.
+Run `mise tasks` to list the commands. Only `mise run judge` calls a model. The methodology, synthetic cases and aggregate results are public. We [encrypt the answer keys, replay checks and real review evidence](docs/results.md) to keep them out of new public training scrapes. Treat all previously public cases as exposed.
 
 | Task | What it does |
 | --- | --- |
