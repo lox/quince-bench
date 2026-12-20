@@ -18,6 +18,18 @@ Adding those nine gives 28/33. **That is not a validated recall estimate.** The 
 
 Keep human decisions authoritative until the rubric holds up on fresh cases. This sample is for finding scoring errors, not ranking models.
 
+## Issue identity controls
+
+These synthetic cases isolate three disagreements from the 18-PR replay. That set is now development data for the revised rubric. The expectations below apply only to the constructed evidence, not the original PRs. Run each JSON file through the [judge](judge.md) separately, keeping this answer key out of the request.
+
+| Case | Expected decision | Distinguishing evidence |
+| --- | --- | --- |
+| [Publish cancellation](../testdata/calibration/publish.json) | `manual` pending, grade 3 | Isolating manual builds still lets a second push interrupt deployment. Protecting only the deploy phase still lets a manual build cancel a push during build. |
+| [Required field](../testdata/calibration/units.json) | Both claims match `missing-unit`: `entry` grade 3, `reader` grade 2. One eligible defect, one detection, one duplicate. | Before freezing references, merge the entry and reader reports: both trace to the same omitted field. The reader's suggested patch covers only one input format. |
+| [Initial scroll](../testdata/calibration/scroll.json) | `video` pending, grade 3 | A video fails even at 50 ms, inside the window. Restoring its listener still leaves a late image outside the window. |
+
+Pending means no reference match. Even a grade 3 pending claim earns no recall credit. Keep the original scroll dispute open until both timings can be checked against the real implementation.
+
 ## Prior work
 
 Reuse [ReviewBench's container boundary](https://github.com/review-bench/ReviewBench/blob/4055596a2bfa9e933a086e5311116f8b1c2b118a/AGENT_CONTRACT.md), [CRBugBench's approach to tracing bugs to introducing PRs](https://arxiv.org/abs/2610.13668), [CR-Bench's separation of detection and usefulness](https://arxiv.org/abs/2611.02566) and [KyleSau's seeded benchmark approach to clean controls](https://github.com/KyleSau/reviewbench). Build the [independent corpus](corpus.md) from newly verified cases.

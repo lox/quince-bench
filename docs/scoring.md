@@ -6,6 +6,8 @@ The unit of recall is a verified defect introduced by the PR. The unit of author
 
 Compare each claim with every frozen defect in the PR. File and line numbers help locate evidence but never rule out a match. Require a causal explanation supported by the code. Don't supply missing details from the reference, future fix or unrelated comments.
 
+For a shared symptom, ask what would still fail after fixing each defect in isolation. Distinguish independent mechanisms from an incomplete remedy for the same cause. See the [issue identity controls](calibration.md#issue-identity-controls).
+
 
 | Grade | Standard | Example |
 | --- | --- | --- |

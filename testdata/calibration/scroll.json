@@ -1,0 +1,11 @@
+{
+  "pr": "initial-scroll",
+  "diff": "chat.js\n- video.on('ready', pin)\n  image.on('load', pin)\n- afterAllMedia(stopPinning)\n+ setTimeout(stopPinning, 220)",
+  "context": "Opening the chat pins it to the bottom once. Until stopPinning, pin scrolls to the bottom again. Media start at zero height and expand immediately before their only event: ready for video, load for images. No other handler adjusts scrolling.",
+  "references": [
+    {"id":"deadline", "severity":"medium", "description":"The fixed cutoff ignores later callbacks. An image loading at 300 ms pushes the newest message out of view. Waiting for initial media before stopping restores late callbacks."}
+  ],
+  "claims": [
+    {"id":"video", "stage":"published", "text":"A video ready at 50 ms expands without scrolling because its ready listener was removed. The newest message moves below the viewport. Restore the ready listener calling pin."}
+  ]
+}
