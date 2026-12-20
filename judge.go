@@ -21,6 +21,7 @@ var rubric string
 type judgeCase struct {
 	PR              string
 	Captured, Clean bool
+	Base, Head      string
 	Diff, Context   string
 	References      []struct{ ID, Severity, Description string }
 	Claims          []struct{ ID, Stage, Severity, Text string }
@@ -38,16 +39,22 @@ type decision struct {
 	Grade                                 *int
 }
 
+type response struct {
+	Lookups   []lookup
+	Decisions []decision
+	Sources   map[string]*sources
+}
+
 func judge(in io.Reader, out io.Writer, model, endpoint string) error {
 	var c judgeCase
 	if err := decode(in, &c); err != nil {
 		return fmt.Errorf("read case: %w", err)
 	}
-	if strings.TrimSpace(c.PR) == "" || strings.TrimSpace(c.Diff) == "" || c.Claims == nil || c.References == nil || c.Clean != (len(c.References) == 0) {
-		return errors.New("expected pr, diff, claims and references (empty references only for clean controls)")
+	if strings.TrimSpace(c.PR) == "" || c.Claims == nil || c.References == nil || c.Clean != (len(c.References) == 0) {
+		return errors.New("expected pr, claims and references (empty references only for clean controls)")
 	}
 	r := review{PR: c.PR, Status: "completed", Clean: c.Clean, Captured: c.Captured, Issues: []issue{}}
-	p := packet{Diff: c.Diff, Context: c.Context, References: map[string]string{}, Claims: map[string]string{}}
+	p := packet{Context: c.Context, References: map[string]string{}, Claims: map[string]string{}}
 	groups := map[string]int{}
 	for n, ref := range c.References {
 		if strings.TrimSpace(ref.Description) == "" || strings.HasPrefix(ref.ID, "pending:") {
@@ -85,35 +92,59 @@ func judge(in io.Reader, out io.Writer, model, endpoint string) error {
 		aliases[index] = key
 		p.Claims[key] = c.Claims[index].Text
 	}
-	verdicts, hash, err := ask(model, endpoint, p)
+	s := snapshot{dir: os.Getenv("QUINCE_BENCH_REPO"), revs: map[string]string{"base": c.Base, "head": c.Head}}
+	diff, err := s.diff()
 	if err != nil {
 		return err
+	}
+	if c.Diff != "" && c.Diff != diff {
+		return errors.New("case diff does not match the pinned commits")
+	}
+	p.Diff = diff
+	r.Base, r.Head = c.Base, c.Head
+	answer, hash, err := ask(model, endpoint, p, s)
+	if err != nil {
+		return err
+	}
+	verdicts, err := p.check(answer.Decisions)
+	if err != nil {
+		return err
+	}
+	if len(answer.Sources) != len(verdicts) {
+		return errors.New("expected one source comparison per claim")
 	}
 	r.Judge, r.RequestHash = model, hash
 	for n, x := range c.Claims {
 		d := verdicts[aliases[n]]
+		src := answer.Sources[d.Claim]
+		if err := s.verify(src); err != nil {
+			return fmt.Errorf("claim %s: %w", d.Claim, err)
+		}
 		idx, ok := groups[d.Issue]
 		if !ok {
 			idx = len(r.Issues)
 			groups[d.Issue] = idx
-			r.Issues = append(r.Issues, issue{ID: "pending:" + d.Issue, Kind: "pending"})
+			kind := "pending"
+			if src.Attribution == "pre-existing" {
+				kind = "preexisting"
+			}
+			r.Issues = append(r.Issues, issue{ID: "pending:" + d.Issue, Kind: kind})
 		}
 		i := &r.Issues[idx]
-		i.Claims = append(i.Claims, claim{ID: x.ID, Stage: x.Stage, Severity: x.Severity, Grade: d.Grade, Quote: d.Quote, Evidence: d.Evidence, Reason: d.Reason})
+		i.Claims = append(i.Claims, claim{ID: x.ID, Stage: x.Stage, Severity: x.Severity, Grade: d.Grade, Quote: d.Quote, Evidence: d.Evidence, Reason: d.Reason, Sources: src})
+	}
+	if err := r.validate(); err != nil {
+		return err
 	}
 	return json.NewEncoder(out).Encode([]review{r})
 }
 
-func (p packet) check(content string) (map[string]decision, error) {
-	var result struct{ Decisions []decision }
-	if err := decode(strings.NewReader(content), &result); err != nil {
-		return nil, fmt.Errorf("read decisions: %w", err)
-	}
-	if len(result.Decisions) != len(p.Claims) {
-		return nil, fmt.Errorf("got %d decisions for %d claims", len(result.Decisions), len(p.Claims))
+func (p packet) check(decisions []decision) (map[string]decision, error) {
+	if len(decisions) != len(p.Claims) {
+		return nil, fmt.Errorf("got %d decisions for %d claims", len(decisions), len(p.Claims))
 	}
 	byID := map[string]decision{}
-	for _, d := range result.Decisions {
+	for _, d := range decisions {
 		text, ok := p.Claims[d.Claim]
 		if !ok || byID[d.Claim].Claim != "" {
 			return nil, fmt.Errorf("unknown or repeated claim %q", d.Claim)
@@ -137,30 +168,55 @@ func (p packet) check(content string) (map[string]decision, error) {
 	return byID, nil
 }
 
-func ask(model, endpoint string, p packet) (map[string]decision, string, error) {
+func ask(model, endpoint string, p packet, s snapshot) (*response, string, error) {
 	data, err := json.Marshal(p)
 	if err != nil {
 		return nil, "", err
 	}
-	body, err := json.Marshal(map[string]any{
-		"model": model,
-		"messages": []map[string]string{
-			{"role": "system", "content": rubric},
-			{"role": "user", "content": string(data)},
-		},
-		"response_format": map[string]string{"type": "json_object"},
-	})
-	if err != nil {
-		return nil, "", err
+	messages := []map[string]string{{"role": "system", "content": rubric}, {"role": "user", "content": string(data)}}
+	for round := 0; ; round++ {
+		body, err := json.Marshal(map[string]any{"model": model, "messages": messages, "response_format": map[string]string{"type": "json_object"}})
+		if err != nil {
+			return nil, "", err
+		}
+		content, err := complete(endpoint, body)
+		if err != nil {
+			return nil, "", err
+		}
+		var answer response
+		if err := decode(strings.NewReader(content), &answer); err != nil {
+			return nil, "", fmt.Errorf("read judge response: %w", err)
+		}
+		if answer.Lookups == nil {
+			return &answer, fmt.Sprintf("%x", sha256.Sum256(body)), nil
+		}
+		if round >= 12 || len(answer.Lookups) == 0 || len(answer.Lookups) > 8 || answer.Decisions != nil || answer.Sources != nil {
+			return nil, "", errors.New("expected 1–8 lookups without verdicts, at most 12 rounds")
+		}
+		results := make([]page, len(answer.Lookups))
+		for i, q := range answer.Lookups {
+			results[i], err = s.lookup(q)
+			if err != nil {
+				return nil, "", err
+			}
+		}
+		data, err = json.Marshal(map[string]any{"results": results, "rounds_left": 11 - round})
+		if err != nil {
+			return nil, "", err
+		}
+		messages = append(messages, map[string]string{"role": "assistant", "content": content}, map[string]string{"role": "user", "content": string(data)})
 	}
+}
+
+func complete(endpoint string, body []byte) (string, error) {
 	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return nil, "", errors.New("invalid judge URL")
+		return "", errors.New("invalid judge URL")
 	}
 	host := req.URL.Hostname()
 	local := host == "127.0.0.1" || host == "localhost" || host == "::1"
 	if req.URL.User != nil || host == "" || !(req.URL.Scheme == "https" || req.URL.Scheme == "http" && local) {
-		return nil, "", errors.New("use HTTPS or local HTTP for the judge")
+		return "", errors.New("use HTTPS or local HTTP for the judge")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if key := os.Getenv("QUINCE_BENCH_API_KEY"); key != "" {
@@ -169,11 +225,11 @@ func ask(model, endpoint string, p packet) (map[string]decision, string, error) 
 	client := http.Client{Timeout: 5 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, "", fmt.Errorf("judge request: %w", err)
+		return "", fmt.Errorf("judge request: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return nil, "", fmt.Errorf("judge returned HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("judge returned HTTP %d", resp.StatusCode)
 	}
 	var reply struct {
 		Choices []struct {
@@ -182,11 +238,10 @@ func ask(model, endpoint string, p packet) (map[string]decision, string, error) 
 		}
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&reply); err != nil {
-		return nil, "", fmt.Errorf("judge response: %w", err)
+		return "", fmt.Errorf("judge response: %w", err)
 	}
 	if len(reply.Choices) != 1 || reply.Choices[0].Finish != "stop" {
-		return nil, "", errors.New("expected one complete judge response")
+		return "", errors.New("expected one complete judge response")
 	}
-	decisions, err := p.check(reply.Choices[0].Message.Content)
-	return decisions, fmt.Sprintf("%x", sha256.Sum256(body)), err
+	return reply.Choices[0].Message.Content, nil
 }

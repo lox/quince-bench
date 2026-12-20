@@ -1,32 +1,48 @@
 # Judge one review
 
-The [judge](../judge.go) asks an LLM to match claims to causes and grade them using the [embedded rubric](../judge.md). It reads one completed review and returns a JSON array containing one set of proposed decisions. You can skip this step if you already have [saved judgments](scoring.md).
+The [judge](../judge.go) asks an LLM to compare each claim against the PR's **base and head**, match it to a cause and grade it using the [embedded rubric](../judge.md). The judge can inspect unchanged files on both revisions. Already have [saved judgments](scoring.md)? Score them offline without Git access or inference.
 
-**This can cost money.** The endpoint receives the entire diff, context, reference descriptions and claim text. Only send material cleared for that provider. Keep inputs and verdicts private unless you have permission to share them.
+**This can cost money and disclose source.** The endpoint receives the full diff, context, reference descriptions and claim text, then any source it requests. Clear both trees for that provider. Each additional turn resends the conversation. Budget for up to 12 lookup rounds and one final response per review. There are no automatic retries.
 
 ## Try a synthetic case
 
 After [setup](../README.md#try-the-scorer-offline), export `MODEL` (a pinned model ID) and `ENDPOINT` (the full Chat Completions URL). The endpoint must support JSON object mode over HTTPS or local HTTP. If it needs a bearer token, supply `QUINCE_BENCH_API_KEY` through your environment. From the repository root:
 
 ```sh
-mise run judge < testdata/case.json > judgments.json &&
-mise run score < judgments.json
+mkdir -p runs
+trial=$(mktemp -d "$PWD/runs/example-XXXXXXXX")
+export QUINCE_BENCH_REPO="$trial/snapshot.git"
+python3 testdata/prepare.py "$QUINCE_BENCH_REPO" < testdata/case.json > "$trial/case.json" &&
+mise run judge < "$trial/case.json" > "$trial/judgments.json" &&
+mise run score < "$trial/judgments.json"
 ```
 
-Inspect `judgments.json` before interpreting the scores. [This example](../testdata/case.json) asks about one lost write and three claims. It is a different example from the [two-defect scorer fixture](../testdata/reviews.json). A model can return different decisions on successive calls.
+The [example builder](../testdata/prepare.py) turns each pair in `files` into base and head content in a fresh bare Git repository. It writes a judge case with both commit IDs. Inspect `case.json` and `judgments.json` in `$trial`. [This example](../testdata/case.json) has three claims about one lost write. Substitute any [calibration fixture](calibration.md#issue-identity-controls) for `testdata/case.json` and repeat with a new directory.
 
 ## Prepare the evidence before judging
 
-Start with a `pr` key and a [list of references](../corpus/#prepare-a-review). Add the full `diff`, relevant source excerpts in `context` and the reviewer's `claims`. The CLI never fetches additional context or truncates the change. Check the model's context budget first. For real reviews, save inputs and decisions in an [ignored run directory](results.md#save-a-run).
+For a real review, use the same pinned commits the reviewer saw. Set `QUINCE_BENCH_REPO` to the absolute path of a trusted local bare repository or its `.git` directory. Keep it separate from the [private run directory](results.md#save-a-run). No checkout or GitHub credentials are needed during judging.
+
+Start with `pr`, `references` and `claims`. Add `base` and `head` as full lowercase commit IDs from the frozen manifest. The CLI checks that both trees are available locally and computes their diff. If you supply `diff`, it must match. There is no excerpt-only fallback. Optional `context` can explain review-time contracts. Exclude subsequent commits, discussions, repair patches, hidden checks and prior results.
 
 - Freeze one reference per [verified cause](corpus.md). Put the trigger, cause, consequence and supporting evidence in `description`. Use unique IDs outside the reserved `pending:` prefix. Only clean controls have `clean: true` and an empty reference list.
 - Split independent claims first. Include the original text and location in `text`. Remove reviewer signatures, severity prefixes and prior verdicts from free text. The CLI hides structured IDs, stage and severity, and orders aliases by text hash. It cannot anonymise prose.
-- Keep claim IDs unique within the PR. Mark published claims `published`. Include `withheld` claims only with complete capture and `captured: true`. Use `claims: []` for a silent review, which needs no model call. Record failed reviews directly in the [scorer format](scoring.md).
+- Keep claim IDs unique within the PR. Mark published claims `published`. Include `withheld` claims only with complete capture and `captured: true`. Use `claims: []` for a silent review, which needs neither a model call nor a repository. Record failed reviews directly in the [scorer format](scoring.md).
+
+## How source lookup works
+
+The model requests files through JSON messages. The [local reader](../snapshot.go) accepts only `base` or `head`. It can list tracked paths, search for literal text or read a named file. It exposes no shell, working tree, history or network fetch. Each round accepts up to eight requests. Results include at most 8 KiB each and a continuation offset when more is available. Searches skip binary files. Git links and LFS pointers do not bring in external content.
 
 ## Inspect decisions before comparing reviewers
 
-The [rubric](../judge.md) asks for one verdict per claim across all references. The CLI checks that quotes and evidence occur in the supplied text. A real quotation can still support a wrong conclusion. Missing, repeated, truncated or invalid verdicts stop the run without a score. There are no automatic retries.
+Each verdict has a grade and a separate `sources` comparison. The CLI checks quotations against the claim, the diff or context, and the named file on **each** revision. A real quotation can still support a wrong conclusion. Missing, repeated, truncated or invalid verdicts stop the run without a score.
 
-Keep the case, CLI commit, endpoint, model settings and output together. Each model-backed review includes the requested model and a hash of the request body. The output is a one-review array. Combine arrays for the same configuration and corpus with `jq -s 'add'` before scoring.
+| Attribution | Proposed treatment |
+| --- | --- |
+| `introduced` | Match the same reference cause or leave the issue `pending` for verification. |
+| `pre-existing` | Keep the grade and mark the issue `preexisting`. It earns no credit. |
+| `uncertain` | Leave the issue `pending` for a human to resolve. |
 
-Unmatched groups stay `pending`. Their IDs are local to a single judgment. Pool and reconcile these groups across reviewers by cause before adjudication. Apply confirmed control exclusions to every reviewer. Follow the [calibration plan](calibration.md) with separate blinded runs and independent human labels before drawing conclusions from scores.
+Unmatched IDs are local to a single judgment. Pool by cause across reviewers and have humans check the proposed attributions and groupings. Follow the [calibration plan](calibration.md) before comparing reviewers.
+
+Keep the case, CLI commit, endpoint, model settings and output together. Each model-backed review includes both revisions, the requested model and a hash of the final request body including prior lookup turns. Combine one-review arrays for the same configuration, judge protocol and corpus with `jq -s 'add'` before scoring.

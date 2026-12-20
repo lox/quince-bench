@@ -1,6 +1,9 @@
 {
   "pr": "measurements",
-  "diff": "import.ts\n- requireUnit(row.unit)\n+ if (row.unit) requireUnit(row.unit)\n  save(row)",
+  "files": {
+    "import.ts": ["requireUnit(row.unit)\nsave(row)", "if (row.unit) requireUnit(row.unit)\nsave(row)"],
+    "chart.ts": ["display(row.unit || 'kg')", "display(row.unit || 'kg')"]
+  },
   "context": "CSV and JSON rows share this sole import path. requireUnit rejects missing or unknown units. save preserves the row unchanged. chart.ts displays row.unit || 'kg'. A missing unit must reject the row, never imply kilograms.",
   "references": [
     {"id":"missing-unit", "severity":"medium", "description":"Conditional validation admits unitless measurements. Importing a unitless row now produces a chart labelled kg. Unconditional validation restores rejection for both formats."}

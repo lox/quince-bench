@@ -14,7 +14,7 @@ We kept ReviewBench's frozen PRs and built a separate scorer. **One root cause e
 
 ## Try the scorer offline
 
-Use a Git clone with Python 3.12+ and [mise](https://mise.jdx.dev/getting-started.html). From the repository root, inspect [mise.toml](mise.toml), then run:
+Use Git 2.45+, Python 3.12+ and [mise](https://mise.jdx.dev/getting-started.html). From the repository root, inspect [mise.toml](mise.toml), then run:
 
 ```sh
 mise trust
@@ -40,7 +40,7 @@ Run `mise tasks` to list the commands. Only `mise run judge` calls a model.
 | --- | --- |
 | [Replay a regression](corpus/#replay-a-regression) | Check the same behaviour before a PR, after the change and after a local repair. Requires an archive key, Linux and extra tools. |
 | [Prepare a review](corpus/#prepare-a-review) | Select the reference defects. Run your own reviewer separately, without showing it the answers. |
-| [Judge the claims](docs/judge.md) | An optional LLM compares each claim with the code and references. Inspect its proposed matches, grades and citations. This can cost money. |
+| [Judge the claims](docs/judge.md) | The LLM reads the pinned base and head, including unchanged files. It judges whether the PR introduced each failure separately from the quality of the advice. This can cost money. |
 | [Score the decisions](docs/scoring.md) | The offline Go scorer counts detections, actionable fixes, duplicates, possible new bugs and selection losses. |
 
 ## How to request results

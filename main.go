@@ -14,7 +14,7 @@ func main() {
 	model := flag.String("judge", "", "judge one case with this model instead of scoring saved judgments")
 	endpoint := flag.String("endpoint", "", "full Chat Completions URL for -judge")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Usage: quince-bench < reviews.json\n       quince-bench -judge MODEL -endpoint URL < case.json")
+		fmt.Fprintln(os.Stderr, "Usage: quince-bench < reviews.json\n       QUINCE_BENCH_REPO=GIT_DIR quince-bench -judge MODEL -endpoint URL < case.json")
 		flag.PrintDefaults()
 	}
 	flag.Parse()

@@ -4,10 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 type review struct {
 	PR          string  `json:"pr"`
+	Base        string  `json:"base,omitempty"`
+	Head        string  `json:"head,omitempty"`
 	Judge       string  `json:"judge,omitempty"`
 	RequestHash string  `json:"request_sha256,omitempty"`
 	Status      string  `json:"status"`
@@ -24,13 +27,14 @@ type issue struct {
 }
 
 type claim struct {
-	ID       string `json:"id"`
-	Stage    string `json:"stage"`
-	Grade    *int   `json:"grade"`
-	Severity string `json:"severity"`
-	Quote    string `json:"quote,omitempty"`
-	Evidence string `json:"evidence,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	ID       string   `json:"id"`
+	Stage    string   `json:"stage"`
+	Grade    *int     `json:"grade"`
+	Severity string   `json:"severity"`
+	Quote    string   `json:"quote,omitempty"`
+	Evidence string   `json:"evidence,omitempty"`
+	Reason   string   `json:"reason,omitempty"`
+	Sources  *sources `json:"sources,omitempty"`
 }
 
 type recall struct {
@@ -89,18 +93,30 @@ func (r review) validate() error {
 	if r.Issues == nil {
 		return errors.New("missing issues array")
 	}
+	if (r.Base == "") != (r.Head == "") {
+		return errors.New("expected both base and head")
+	}
 	seenIssues, seenClaims := map[string]bool{}, map[string]bool{}
 	for _, i := range r.Issues {
 		if i.ID == "" || seenIssues[i.ID] {
 			return fmt.Errorf("empty or repeated issue %q", i.ID)
 		}
 		seenIssues[i.ID] = true
+		var attributions []string
 		switch i.Kind {
 		case "reference":
 			if r.Clean || !validSeverity(i.Severity) {
 				return fmt.Errorf("reference %q needs a non-clean PR and valid severity", i.ID)
 			}
-		case "novel", "pending", "unsupported", "preexisting":
+			fallthrough
+		case "novel":
+			attributions = []string{"introduced"}
+		case "pending":
+			attributions = []string{"introduced", "uncertain"}
+		case "preexisting":
+			attributions = []string{"pre-existing"}
+		case "unsupported":
+			attributions = []string{"introduced", "pre-existing", "uncertain"}
 		default:
 			return fmt.Errorf("issue %q: unknown kind %q", i.ID, i.Kind)
 		}
@@ -114,6 +130,17 @@ func (r review) validate() error {
 			seenClaims[c.ID] = true
 			if c.Grade == nil || *c.Grade < 0 || *c.Grade > 3 {
 				return fmt.Errorf("claim %q: expected grade 0 to 3", c.ID)
+			}
+			if (r.Base != "") != (c.Sources != nil) {
+				return fmt.Errorf("claim %q: expected source comparison and revisions together", c.ID)
+			}
+			if src := c.Sources; src != nil {
+				if !slices.Contains(attributions, src.Attribution) {
+					return fmt.Errorf("claim %q: invalid attribution %q for %s", c.ID, src.Attribution, i.Kind)
+				}
+				if strings.TrimSpace(src.Comparison) == "" || len(src.Base) == 0 || len(src.Head) == 0 {
+					return fmt.Errorf("claim %q: expected a comparison with both base and head citations", c.ID)
+				}
 			}
 			if c.Severity != "" && !validSeverity(c.Severity) {
 				return fmt.Errorf("claim %q: invalid severity", c.ID)

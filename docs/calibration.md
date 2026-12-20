@@ -22,22 +22,39 @@ After examining seven PRs, we gave Fable 5.2 and Gemini 4 Neon the same 135 publ
 
 Two unmatched verdicts count as the same reference decision here. That says nothing about whether the judges grouped those claims correctly. One stress PR contributed 20 findings and accounted for one of the seven revised disagreements on identity. Neither run establishes which judge was right. These are aggregate observations from private reviews, not a validation set.
 
+## Why judges need both revisions
+
+In a separate development run on 17 PRs, both judges credited Quince with finding 21 of 25 reproduced defects. Of 128 unmatched published claims, Quince rated 23 high severity. Our audit linked nine to causes already in the wider development corpus, identified 12 candidates for verification and found two pre-existing failures.
+
+We selected eight of those 23 claims across four PRs: all six where either judge gave a grade below 2, plus the two pre-existing failures. We recorded the audit conclusions before rerunning Fable 5.2 and Gemini 4 Neon independently with both source trees. Neither judge saw those conclusions or earlier scores.
+
+| Audit group | Original grades (Fable / Neon) | With both trees | Attribution from both judges |
+| --- | --- | --- | --- |
+| Five claims lacking decisive source | 1 / 1 | 3 / 3 | Introduced |
+| One split verdict | 2 / 1 | 3 / 3 | Introduced |
+| Two pre-existing failures | 3 / 3 | 3 / 3 | Pre-existing |
+
+All 16 decisions cited source outside the original excerpts. Fourteen cited an unchanged file. Of the six claims both judges attributed to the PR, one matched a known development cause and five were among the 12 candidates above. The judges disagreed over whether two claims shared a cause, leaving five or six distinct groups. None matched the frozen 25. **The original result stays 21/25.**
+
+This was a selected diagnostic, not a precision estimate. We also reduced the batch size and explicitly asked which revision introduced the failure. The exercise motivated the [current protocol](judge.md); it neither isolates the effect of source access nor validates the new prompt.
+
 ## How to validate the judge
 
 1. Freeze the rubric and select fresh cases before looking at results. Include credited hits, misses, wrong causes, vague warnings, duplicates and correct cross-file explanations. Keep stress PRs and synthetic examples separate.
 2. Have two engineers independently validate and group references before seeing comments. Use the frozen snapshots and original review text, not summary counts. Log and exclude unresolved references.
-3. Give humans and judges the same evidence. Shuffle claims and hide reviewer identity, publication stage, original scores and other verdicts. Require reasons for acceptance and rejection. A third engineer resolves disagreements.
+3. Give humans and judges the same two frozen trees. Shuffle claims and hide reviewer identity, publication stage, original scores and other verdicts. Record attribution, identity and grade separately with evidence from both revisions. A third engineer resolves disagreements.
 4. Report human agreement before adjudication, false matches and misses against adjudicated labels, and grade confusion counts split by same-file and cross-file claims. Compare configurations within PRs. Show counts for sparse groups. Human decisions remain authoritative.
 
 ## Issue identity controls
 
-These synthetic cases isolate three disagreements from the 18-PR replay. That set is now development data for the revised rubric. The expectations below apply only to the constructed evidence, not the original PRs. Run each JSON file through the [judge](judge.md) separately, keeping this answer key out of the request.
+The first three synthetic cases isolate disagreements from the 18-PR replay. The fourth tests attribution in unchanged code. The expectations apply only to the constructed evidence. [Prepare a fresh snapshot](judge.md#try-a-synthetic-case) for each JSON file and keep this answer key out of the request.
 
 | Case | Expected decision | Distinguishing evidence |
 | --- | --- | --- |
 | [Publish cancellation](../testdata/calibration/publish.json) | `manual` pending, grade 3 | Isolating manual builds still lets a second push interrupt deployment. Protecting only the deploy phase still lets a manual build cancel a push during build. |
 | [Required field](../testdata/calibration/units.json) | Both claims match `missing-unit`: `entry` grade 3, `reader` grade 2. One eligible defect, one detection, one duplicate. | Before freezing references, merge the entry and reader reports: both trace to the same omitted field. The reader's suggested patch covers only one input format. |
 | [Initial scroll](../testdata/calibration/scroll.json) | `video` pending, grade 3 | A video fails even at 50 ms, inside the window. Restoring its listener still leaves a late image outside the window. |
+| [Order export](../testdata/calibration/export.json) | `date` matches `missing-date`, `comma` is pre-existing. Both grade 3. One detection, precision 1/2. | The exporter reads the old field. Only head loses dates. A comma in a name creates a third column on both revisions. |
 
 Pending means no reference match. Even a grade 3 pending claim earns no recall credit. Keep the original scroll dispute open until both timings can be checked against the real implementation.
 

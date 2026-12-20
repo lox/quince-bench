@@ -1,10 +1,19 @@
 {
   "pr": "workspace-switch",
   "captured": true,
-  "diff": "store.ts\n+ const timer = setTimeout(() => persist(id, edits), 500)\n+ return () => clearTimeout(timer)",
+  "files": {
+    "store.ts": [
+      "function save(id, edits) {\n  persist(id, edits)\n  return () => {}\n}",
+      "function save(id, edits) {\n  const timer = setTimeout(() => persist(id, edits), 500)\n  return () => clearTimeout(timer)\n}"
+    ],
+    "Switcher.ts": [
+      "function switchWorkspace(next) { cleanup(); active = next }",
+      "function switchWorkspace(next) { cleanup(); active = next }"
+    ]
+  },
   "context": "Switcher.ts changes the active workspace ID, which runs the store effect's cleanup. No other path persists edits.",
   "references": [
-    {"id":"cancelled-write", "severity":"high", "description":"Changing workspaces during the debounce loses the pending write. The regression test switches after 100 ms and fails to reload the edit. Flushing under the old ID fixes it."}
+    {"id":"cancelled-write", "severity":"high", "description":"Changing workspaces during the debounce cancels the only pending write. The edit is missing when the original workspace reopens."}
   ],
   "claims": [
     {"id":"first-private", "stage":"published", "severity":"medium", "text":"Switcher.ts: Check persistence when switching workspaces."},

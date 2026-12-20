@@ -54,6 +54,10 @@ Save the **published** findings the author would see. No GitHub post is necessar
 
 ## 4. Match claims across the PR
 
+**Every judge gets read-only access to the same base and head trees as the reviewer.** A diff shows what changed. An unchanged caller can show why it matters. The [LLM judge](judge.md) can list, search and read files on either revision. It gets the frozen reference descriptions and anonymised claims, but no later commits, discussions, repair patches, hidden checks or prior verdicts. Use the same evidence and lookup budget for every submission. If either snapshot is missing, stop before judging.
+
+Separate **attribution** from **quality**. Trace the same input on both revisions and cite each side. Did the PR introduce the failure, did it already happen on base, or is the evidence uncertain? In the [order export example](../testdata/calibration/export.json), a field rename makes an unchanged exporter drop the shipping date. The same exporter already mishandled names containing commas. Both comments can give excellent fixes. Only the lost date is a regression.
+
 Split each comment into independent assertions, or **claims**, preserving its wording and location. One claim can match at most one cause. Ask what would still fail after correcting each alleged defect in isolation:
 
 - In the [lost edit example](../testdata/case.json), callers share a store that cancels a pending write. A comment on any caller can identify that cause. Repeating it adds no credit.
@@ -68,11 +72,11 @@ Grade each claim on its own evidence. A correct diagnosis with an incomplete fix
 | 2 | Correct cause and consequence | Switching workspaces cancels the pending write, losing edits. |
 | 3 | Also gives the trigger and a safe remedy | Switch before the debounce fires and cleanup cancels the only write. Flush edits under the old workspace ID before switching. |
 
-The optional [LLM judge](judge.md) proposes matches and grades using the [exact rubric](../judge.md). Hide reviewer identity, ranking, publication stage, severity and earlier verdicts. Require a quotation, code evidence and a reason. The CLI checks that the citations exist. Humans decide whether they support the conclusion. [Calibration and disagreements](calibration.md)
+The [rubric](../judge.md) requires a quote from the claim, supporting evidence, the base/head comparison and a reason. Hide reviewer identity, ranking, publication stage and severity. The CLI verifies that the quotes exist in the named sources. Humans decide whether they support the conclusion and resolve disputes over attribution, matching and duplicates. [Why we changed the evidence judges see](calibration.md#why-judges-need-both-revisions)
 
 ## 5. Count detections and noise
 
-The [offline scorer](../score.go) takes the best single published grade per defect. Pool counts across PRs before dividing: a PR with three defects contributes three opportunities for detection. Report numerators and denominators. A zero denominator means **unknown**.
+Only claims about **introduced** failures can match a reference or earn verified new-defect credit. The [offline scorer](../score.go) takes the best single published grade per defect. Pool counts across PRs before dividing: a PR with three defects contributes three opportunities for detection. Report numerators and denominators. A zero denominator means **unknown**.
 
 | Measure | Numerator | Denominator |
 | --- | --- | --- |
@@ -88,13 +92,13 @@ To measure selection loss, compare candidates with published findings **only on 
 
 ## 6. Investigate unexpected findings
 
-Pool unmatched claims across reviewers by cause, remove identities and have humans check the evidence. Pending published claims stay in the precision denominator. The lower bound gives them no credit. The upper bound adds one per pending issue with a published grade of 2 or 3. If humans verify that issue, it counts towards both bounds. Unsupported or pre-existing claims earn no credit.
+Pool unmatched claims across reviewers by cause, remove identities and have humans check the evidence. Leave uncertain attribution and unverified new causes pending. Every published claim stays in the precision denominator. The lower bound gives pending issues no credit. The upper bound adds one per pending issue with a published grade of 2 or 3. Once humans verify an introduced defect, it counts towards both bounds at the same grade threshold. Unsupported or pre-existing claims earn no credit, even at grade 3.
 
 Set aside a control with a pending issue. If a new defect is confirmed, remove that control from the clean comparison for everyone. **Never change recall for one reviewer.** Add new references only in a new corpus version and rescore every saved submission.
 
 ## 7. Interpret and reproduce a result
 
-Record the corpus and code revisions, reviewer and judge models, prompts, budgets, retries and environment. Preserve inputs, raw outputs, selection decisions, human rulings and per-PR results subject to [sharing permissions](corpus.md#clear-rights-per-case). Replay saved decisions to reproduce totals. Fresh model calls can differ. Compare configurations on the same PRs and report repeat runs separately.
+Record the corpus and code revisions, reviewer and judge models, prompts, evidence access, budgets, retries and environment. Preserve inputs, raw outputs, selection decisions, human rulings and per-PR results subject to [sharing permissions](corpus.md#clear-rights-per-case). Replay saved decisions to reproduce totals. Fresh model calls can differ. Compare configurations on the same PRs. Report older excerpt-only runs separately. Never replace selected verdicts in a frozen run with a more informed second pass.
 
 These public changes may appear in training data. The original reports influence which bugs we look for, and repeatable checks favour failures with a comparable baseline. A reviewer can find real bugs we missed. Two judges can agree and both be wrong. Results on this subset cannot establish performance on unseen projects or predict whether authors will accept a fix.
 

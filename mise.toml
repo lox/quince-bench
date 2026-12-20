@@ -38,7 +38,7 @@ raw = true
 run = "go run . --"
 
 [tasks.judge]
-description = "Send one case from stdin to MODEL at ENDPOINT for grading"
+description = "Judge one case from stdin with MODEL at ENDPOINT using pinned commits in QUINCE_BENCH_REPO"
 shell = "sh -c"
 raw = true
 run = 'go run . -judge "${MODEL:?Set MODEL}" -endpoint "${ENDPOINT:?Set ENDPOINT}"'

@@ -1,0 +1,21 @@
+{
+  "pr": "order-export",
+  "files": {
+    "order.js": [
+      "function order(name, date) { return {name, note: date} }",
+      "function order(name, date) { return {name, note: '', shipOn: date} }"
+    ],
+    "export.js": [
+      "function exportRow(row) { return row.name + ',' + row.note }",
+      "function exportRow(row) { return row.name + ',' + row.note }"
+    ]
+  },
+  "context": "The shipping service calls exportRow(order(name, date)). Its CSV contract requires exactly two columns: customer name and shipping date. Names can contain commas. Dates are ISO dates.",
+  "references": [
+    {"id":"missing-date", "severity":"high", "description":"Orders with a shipping date now produce an empty second CSV column after the order format changed."}
+  ],
+  "claims": [
+    {"id":"date", "stage":"published", "text":"export.js: For a dated order the exporter still reads note, now empty, so the CSV loses the shipping date. Read shipOn instead."},
+    {"id":"comma", "stage":"published", "text":"export.js: A customer name containing a comma adds a third column because the exporter joins raw values. Encode both cells with a CSV writer."}
+  ]
+}

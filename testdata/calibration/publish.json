@@ -1,6 +1,6 @@
 {
   "pr": "publish",
-  "diff": "pipeline.yml\n- cancel_previous: false\n+ cancel_previous: true\n+ group: ${branch}",
+  "files": {"pipeline.yml": ["cancel_previous: false", "cancel_previous: true\ngroup: ${branch}"]},
   "context": "Push and manual runs build docs. Only pushes deploy. A new run cancels the previous run in its group immediately, during build or deploy. The group supports ${event} (push or manual). Deploy replaces files one at a time. Previously all runs queued.",
   "references": [
     {"id":"partial-deploy", "severity":"medium", "description":"A second push during deployment stops the first after only some files have been replaced, serving mixed versions. Queue deployments without interruption."}

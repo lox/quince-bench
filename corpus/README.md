@@ -24,6 +24,6 @@ Read `corpus/reviewbench/replay/README.md` for Linux prerequisites. Inspect the 
 
 ## Prepare a review
 
-Use `corpus/reviewbench/README.md` after decryption to extract the references and locate the exact base and head. Give the reviewer a separate checkout without these files, keys or later history. You can also supply your own references to the [judge](../docs/judge.md) without decrypting anything.
+Use `corpus/reviewbench/README.md` after decryption to extract references and locate the exact base and head. Give the reviewer a separate checkout without these files, keys or later history. For the [judge](../docs/judge.md#prepare-the-evidence-before-judging), include both commit IDs as `base` and `head` in each case and point `QUINCE_BENCH_REPO` at the same two snapshots. The CLI derives the diff. You can supply your own references without decrypting anything.
 
 The [ReviewBench MIT notice](REVIEWBENCH-LICENSE) covers upstream benchmark material. Check rights separately for each project's code, reviews and annotations.
