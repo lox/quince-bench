@@ -1,5 +1,7 @@
 # Keep evaluation evidence private
 
+Looking for per-PR results? [Request them by email](../README.md#how-to-request-results).
+
 Publish the method, settings, synthetic examples and aggregate counts. Keep answer keys, replay probes, raw reviews, judge decisions, human rulings and per-PR results in [age](https://age-encryption.org/) archives. Even a score report can identify a missed defect in `lost`.
 
 ## Open an archive

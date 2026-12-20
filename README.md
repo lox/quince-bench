@@ -34,7 +34,7 @@ This installs Go and age, checks the staged files, runs the tests and scores [sa
 
 ## What you can run
 
-Run `mise tasks` to list the commands. Only `mise run judge` calls a model. The methodology, synthetic cases and aggregate results are public. We [encrypt the answer keys, replay checks and real review evidence](docs/results.md) to keep them out of new public training scrapes. Treat all previously public cases as exposed.
+Run `mise tasks` to list the commands. Only `mise run judge` calls a model.
 
 | Task | What it does |
 | --- | --- |
@@ -42,6 +42,12 @@ Run `mise tasks` to list the commands. Only `mise run judge` calls a model. The 
 | [Prepare a review](corpus/#prepare-a-review) | Select the reference defects. Run your own reviewer separately, without showing it the answers. |
 | [Judge the claims](docs/judge.md) | An optional LLM compares each claim with the code and references. Inspect its proposed matches, grades and citations. This can cost money. |
 | [Score the decisions](docs/scoring.md) | The offline Go scorer counts detections, actionable fixes, duplicates, possible new bugs and selection losses. |
+
+## How to request results
+
+The methodology, synthetic cases and aggregate results are public. We [encrypt the answer keys, replay checks and per-PR results](docs/results.md) to reduce the risk that models learn the answers during training. Previously public cases may already be in model weights.
+
+To request per-PR results, use the **Email** link on [Lachlan Donald’s site](https://lachlan.me/). Include the PR or run you want to check.
 
 ## What the data supports
 
