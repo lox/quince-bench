@@ -21,3 +21,4 @@ Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups
 - [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
 - [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.
 - [Calibration plan](docs/calibration.md): how to check the judge against independent human decisions before comparing reviewers.
+- [ReviewBench development cases](corpus/reviewbench.tar.age): proposed causes and open questions from a PR-by-PR audit of high-severity findings.
