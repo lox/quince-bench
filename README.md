@@ -4,6 +4,14 @@ Quince Bench evaluates AI code reviewers on real pull requests. Did the reviewer
 
 **[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md)
 
+## Why a separate benchmark?
+
+We started by testing Quince on [ReviewBench](https://review-bench.ai/). When we [checked the apparent misses](docs/calibration.md#why-audit-hits-as-well-as-misses), we found bugs the reviewer had already explained in another file.
+
+Suppose two buttons call the same broken save function. ReviewBench compares findings within each file. If the reference points at a button, the matcher can miss a correct diagnosis on the shared function.
+
+We kept ReviewBench's frozen PRs and built a separate scorer. **One root cause earns one detection anywhere in the PR.** Repeating the diagnosis at both call sites adds two duplicates. We also measure whether the comment gives the author a safe fix and whether it survives filtering. [How the scores differ](docs/methodology.md#what-changed-from-reviewbench)
+
 ## Try the scorer offline
 
 Install [mise](https://mise.jdx.dev/getting-started.html). From the repository root, inspect [mise.toml](mise.toml), then run:
