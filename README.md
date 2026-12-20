@@ -16,7 +16,7 @@ go run . < testdata/reviews.json
 
 The candidates detect both defects. Only one reaches the author, despite four comments about the cancelled write. The JSON report identifies the lost claim and counts three duplicates.
 
-The CLI does the arithmetic offline. It expects a judge or human to group claims and assign grades first. It doesn't infer matches from text, locations or file names. The LLM judge, review runner and independent corpus are still planned.
+Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups and grades from a diff and anonymised claims. It hasn't been calibrated against independent human judgments yet. The review runner and independent corpus are still planned.
 
 - [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
 - [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.

@@ -7,11 +7,13 @@ import (
 )
 
 type review struct {
-	PR       string  `json:"pr"`
-	Status   string  `json:"status"`
-	Clean    bool    `json:"clean"`
-	Captured bool    `json:"captured"`
-	Issues   []issue `json:"issues"`
+	PR          string  `json:"pr"`
+	Judge       string  `json:"judge,omitempty"`
+	RequestHash string  `json:"request_sha256,omitempty"`
+	Status      string  `json:"status"`
+	Clean       bool    `json:"clean"`
+	Captured    bool    `json:"captured"`
+	Issues      []issue `json:"issues"`
 }
 
 type issue struct {
@@ -26,6 +28,9 @@ type claim struct {
 	Stage    string `json:"stage"`
 	Grade    *int   `json:"grade"`
 	Severity string `json:"severity"`
+	Quote    string `json:"quote,omitempty"`
+	Evidence string `json:"evidence,omitempty"`
+	Reason   string `json:"reason,omitempty"`
 }
 
 type recall struct {

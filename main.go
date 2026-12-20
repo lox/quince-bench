@@ -11,32 +11,48 @@ import (
 )
 
 func main() {
+	model := flag.String("judge", "", "judge one case with this model instead of scoring saved judgments")
+	endpoint := flag.String("endpoint", "", "full Chat Completions URL for -judge")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Usage: quince-bench < reviews.json\nScore a JSON array of judged reviews and write JSON counts to stdout.")
+		fmt.Fprintln(os.Stderr, "Usage: quince-bench < reviews.json\n       quince-bench -judge MODEL -endpoint URL < case.json")
+		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if flag.NArg() != 0 {
+	if flag.NArg() != 0 || (*model == "") != (*endpoint == "") {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := run(os.Stdin, os.Stdout); err != nil {
+	var err error
+	if *model != "" {
+		err = judge(os.Stdin, os.Stdout, *model, *endpoint)
+	} else {
+		err = run(os.Stdin, os.Stdout)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "quince-bench:", err)
 		os.Exit(1)
 	}
 }
 
-func run(in io.Reader, out io.Writer) error {
+func decode(in io.Reader, dst any) error {
 	dec := json.NewDecoder(in)
 	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return err
+	}
+	if dec.Decode(new(any)) != io.EOF {
+		return errors.New("unexpected trailing data")
+	}
+	return nil
+}
+
+func run(in io.Reader, out io.Writer) error {
 	var batch []review
-	if err := dec.Decode(&batch); err != nil {
+	if err := decode(in, &batch); err != nil {
 		return fmt.Errorf("read reviews: %w", err)
 	}
 	if len(batch) == 0 {
 		return errors.New("expected at least one review")
-	}
-	if dec.Decode(new(any)) != io.EOF {
-		return errors.New("unexpected data after reviews")
 	}
 	var totals report
 	seen := map[string]bool{}
