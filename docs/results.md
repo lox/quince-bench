@@ -4,13 +4,16 @@ Publish the method, settings, synthetic examples and aggregate counts. Keep answ
 
 ## Open an archive
 
-After [setup](../README.md#try-the-scorer-offline), point `AGE_IDENTITY` at the private key file matching a [recipient](../recipients.txt). Keep it outside the repository. For the current SSH recipient, age needs the actual private key file, not just an SSH agent.
+The current corpus uses a dedicated [age recipient](../recipients.txt). Only use a trusted checkout. Inspect [the archive helper](../results.py) and [mise tasks](../mise.toml) before passing them a private key. Earlier archives encrypted to the SSH key still require that key.
+
+After [setup](../README.md#try-the-scorer-offline), set `VAULT` to the name of the 1Password vault containing the **Quince Bench** document. Pipe the identity directly from the [1Password CLI](https://developer.1password.com/docs/cli/reference/management-commands/document/) so the key stays off disk:
 
 ```sh
-export AGE_IDENTITY="$HOME/.ssh/id_ed25519"
-mise run results:verify corpus/reviewbench
-mise run results:decrypt corpus/reviewbench
+op document get 'Quince Bench' --vault "$VAULT" | AGE_IDENTITY=- mise run results:verify corpus/reviewbench
+op document get 'Quince Bench' --vault "$VAULT" | AGE_IDENTITY=- mise run results:decrypt corpus/reviewbench
 ```
+
+With age 1.4.0 and Python 3.12+ on `PATH`, you can replace `mise run results:verify` with `python3 results.py verify` and `mise run results:decrypt` with `python3 results.py decrypt`. For a local identity file, omit the `op` pipeline and set `AGE_IDENTITY` to its path outside the checkout.
 
 Verification authenticates the archive without writing the contents. Decryption restores an ignored directory and refuses to overwrite one. Anyone with a public recipient can create an archive. Check its Git provenance before running any restored code. Never give a reviewer access to this checkout or identity.
 
