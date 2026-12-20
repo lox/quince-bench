@@ -1,0 +1,23 @@
+[
+  {
+    "pr": "workspace-switch",
+    "status": "completed",
+    "captured": true,
+    "issues": [
+      {"id": "cancelled-write", "kind": "reference", "severity": "high", "claims": [
+        {"id": "store", "grade": 3, "severity": "medium", "stage": "published"},
+        {"id": "switch", "grade": 2, "stage": "published"},
+        {"id": "create", "grade": 2, "stage": "published"},
+        {"id": "duplicate", "grade": 2, "stage": "published"}
+      ]},
+      {"id": "credential-fields", "kind": "reference", "severity": "medium", "claims": [
+        {"id": "vague", "grade": 1, "stage": "published"},
+        {"id": "adapter", "grade": 2, "stage": "withheld"}
+      ]},
+      {"id": "new-report", "kind": "pending", "claims": [
+        {"id": "report", "grade": 2, "stage": "published"}
+      ]},
+      {"id": "old-behavior", "kind": "preexisting", "claims": []}
+    ]
+  }
+]

@@ -6,9 +6,17 @@ Suppose switching workspaces cancels a pending save. Three buttons call the same
 
 Quince Bench counts **one detection per verified root cause** anywhere in the review. It scores what the author actually sees. Reviewers that also record unpublished candidates can measure what they lost during selection.
 
-## Current status
+## Score saved judgments
 
-This is a draft methodology. There is no runner, released dataset or leaderboard yet. Any reviewer that can review a frozen change and return its comments should be able to participate without depending on Quince.
+With Go 1.24 or later, run the synthetic example:
+
+```sh
+go run . < testdata/reviews.json
+```
+
+The candidates detect both defects. Only one reaches the author, despite four comments about the cancelled write. The JSON report identifies the lost claim and counts three duplicates.
+
+The CLI does the arithmetic offline. It expects a judge or human to group claims and assign grades first. It doesn't infer matches from text, locations or file names. The LLM judge, review runner and independent corpus are still planned.
 
 - [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
 - [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.

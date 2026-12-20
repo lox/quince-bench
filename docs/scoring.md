@@ -37,3 +37,16 @@ When available, score anchored candidates before filtering with the same rubric 
 Pool unmatched claims across reviewers, remove identities and have humans apply the [same evidence standard](corpus.md) as for reference defects. A confirmed new regression earns precision credit immediately. Report it separately and quarantine any affected clean control for everyone. An unsupported claim earns no credit. Show unresolved claims and precision bounds with and without credit for distinct unresolved issues.
 
 Revise the recall denominator only in a new corpus version. Rescore every archived submission against that version before comparing results.
+
+## Replay a batch
+
+Pass one JSON array on stdin per reviewer configuration and corpus version. See the [synthetic example](../testdata/reviews.json). Keep the judge's explanations and evidence alongside the input, keyed by PR, issue and claim ID. The scorer needs only the decisions.
+
+- Give each review a unique `pr`, a `status` of `completed` or `failed`, and an `issues` array. Set `clean` for controls. Set `captured` only if the complete candidate set is available. Both flags default to false.
+- Include every frozen `reference` issue even on failure or a miss, using `claims: []` when necessary. Give each issue a unique `id` within its PR. Reference severity must be `low`, `medium`, `high` or `critical`.
+- Group other claims under `novel` (verified), `pending`, `unsupported` or `preexisting` issues. Use the same pooled issue list across reviewers. Even an empty `novel` issue quarantines a control. Set aside controls with pending issues until resolved. Neither group contributes to `completed_clean`.
+- Give each atomic claim a unique `id` within its PR, a `grade` from 0 to 3 and a `stage` of `published` or `withheld`. A published claim also counts as a candidate when captured. A withheld claim requires capture. Failed reviews can't publish. For severity agreement, supply the reviewer's optional `severity` on each claim. The first highest-graded published detection decides ties.
+
+The report gives counts so you can pool batches without averaging percentages. Divide `detected` and `actionable` by `eligible` in each recall group. Compare `candidates` only with `published_with_capture`. `lost` lists the best withheld claim for each detection that disappeared. Divide both precision numerators and `duplicates` by `published_claims`. Only the upper bound credits pending issues with a grade of at least 2, once per issue. Use `severity_compared` as the denominator for `severity_agreed`. Zero denominators mean unknown.
+
+The scorer cannot detect omitted references or missing PRs. Check the input against the frozen manifest before comparing runs. Track execution costs, timings and stage failures in the runner separately.
