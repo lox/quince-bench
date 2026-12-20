@@ -18,9 +18,9 @@ The candidates detect both defects. Only one reaches the author, despite four co
 
 Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups and grades from a diff and anonymised claims. It hasn't been calibrated against independent human judgments yet. The review runner is still planned.
 
-We use ReviewBench's frozen PRs: 25 for calibration and 194 for a PR-by-PR audit. Quince Bench groups findings by root cause and keeps disputed labels out of scoring. No audit candidates have been admitted to verified recall yet.
+We reserved 25 of ReviewBench's frozen PRs for calibration. The first pass over the other 194 yielded **502 provisional root causes across 137 PRs** for development. None count toward verified recall yet.
 
 - [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
 - [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.
 - [Calibration plan](docs/calibration.md): how to check the judge against independent human decisions before comparing reviewers.
-- [ReviewBench development cases](corpus/reviewbench.tar.age): audit progress, evidence and provisional judge inputs across severity levels.
+- [ReviewBench development cases](corpus/reviewbench.tar.age): audit decisions, evidence and provisional judge inputs across severity levels.
