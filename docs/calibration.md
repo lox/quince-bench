@@ -32,4 +32,4 @@ Pending means no reference match. Even a grade 3 pending claim earns no recall c
 
 ## Prior work
 
-Reuse [ReviewBench's container boundary](https://github.com/review-bench/ReviewBench/blob/4055596a2bfa9e933a086e5311116f8b1c2b118a/AGENT_CONTRACT.md), [CRBugBench's approach to tracing bugs to introducing PRs](https://arxiv.org/abs/2610.13668), [CR-Bench's separation of detection and usefulness](https://arxiv.org/abs/2611.02566) and [KyleSau's seeded benchmark approach to clean controls](https://github.com/KyleSau/reviewbench). Build the [independent corpus](corpus.md) from newly verified cases.
+Reuse [ReviewBench's container boundary](https://github.com/review-bench/ReviewBench/blob/4055596a2bfa9e933a086e5311116f8b1c2b118a/AGENT_CONTRACT.md), [CRBugBench's approach to tracing bugs to introducing PRs](https://arxiv.org/abs/2610.13668), [CR-Bench's separation of detection and usefulness](https://arxiv.org/abs/2611.02566) and [KyleSau's seeded benchmark approach to clean controls](https://github.com/KyleSau/reviewbench). Apply the [corpus criteria](corpus.md) to the remaining ReviewBench PRs separately from this calibration sample.

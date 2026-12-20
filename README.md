@@ -16,9 +16,11 @@ go run . < testdata/reviews.json
 
 The candidates detect both defects. Only one reaches the author, despite four comments about the cancelled write. The JSON report identifies the lost claim and counts three duplicates.
 
-Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups and grades from a diff and anonymised claims. It hasn't been calibrated against independent human judgments yet. The review runner and independent corpus are still planned.
+Scoring runs offline. The separate [LLM judge](docs/judge.md) can propose groups and grades from a diff and anonymised claims. It hasn't been calibrated against independent human judgments yet. The review runner is still planned.
+
+We use ReviewBench's frozen PRs: 25 for calibration and 194 for a PR-by-PR audit. Quince Bench groups findings by root cause and keeps disputed labels out of scoring. No audit candidates have been admitted to verified recall yet.
 
 - [Scoring and worked examples](docs/scoring.md): what earns credit, how to count noise and how to handle unexpected findings.
 - [Corpus acceptance criteria](docs/corpus.md): evidence required for regressions and clean controls, held-out cases and reproducibility.
 - [Calibration plan](docs/calibration.md): how to check the judge against independent human decisions before comparing reviewers.
-- [ReviewBench development cases](corpus/reviewbench.tar.age): proposed causes and open questions from a PR-by-PR audit of high-severity findings.
+- [ReviewBench development cases](corpus/reviewbench.tar.age): audit progress, evidence and provisional judge inputs across severity levels.

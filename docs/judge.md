@@ -13,7 +13,7 @@ go run . < judgments.json
 
 Start from [the synthetic case](../testdata/case.json). Supply one completed PR review, including its `diff` and any relevant source excerpts in `context`. Include enough surrounding code to test causal claims. The CLI never fetches additional context or truncates the change. Check the model's context budget first.
 
-- Freeze one reference per verified cause. Put the trigger, consequence, reproduction and repair evidence in `description`. Use unique IDs outside the reserved `pending:` prefix. Only clean controls have `clean: true` and an empty reference list.
+- Freeze one reference per [verified cause](corpus.md). Put the trigger, cause, consequence and supporting evidence in `description`. Use unique IDs outside the reserved `pending:` prefix. Only clean controls have `clean: true` and an empty reference list.
 - Split independent claims first. Include the original text and location in `text`. Remove reviewer signatures, severity prefixes and prior verdicts from free text. The CLI hides structured IDs, stage and severity, and orders aliases by text hash. It cannot anonymise prose.
 - Keep claim IDs unique within the PR. Mark published claims `published`. Include `withheld` claims only with complete capture and `captured: true`. Use `claims: []` for a silent review, which needs no model call. Record failed reviews directly in the [scorer format](scoring.md).
 
