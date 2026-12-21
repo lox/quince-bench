@@ -83,16 +83,21 @@ Only claims about **introduced** failures can match a reference or earn verified
 | Detection recall | Reference defects graded 2 or 3 | Frozen reference defects |
 | Actionable recall | Reference defects graded 3 | Frozen reference defects |
 | Claim precision | Distinct reference or verified new defects graded 2 or 3 | All published claims |
-| Duplicate rate | Published claims beyond the first per issue | All published claims |
+| Duplicate claim rate | Published claims beyond the first per issue | All published claims |
+| Redundant comment rate | Later comments that add no issue and improve no grade | All published comments |
 | Clean false-alarm rate | Eligible clean PRs with any unsupported or pre-existing claim published | Completed clean PRs after exclusions |
 
 Lead with **published actionable recall**. Report both recall measures overall and separately for high or critical **reference** severity. A failed review contributes its references and no published detections. It cannot count as a clean success. A missing judge decision makes the report incomplete. Never count it as a reviewer miss.
 
 To measure selection loss, compare candidates with published findings **only on PRs with complete capture**. Missing candidates mean unknown coverage. A detection that drops from grade 3 to 2 loses actionability but still counts as detected. [Worked report and JSON format](scoring.md)
 
+**Count whole comments separately.** For each judge and PR, walk comments in publication order. Compare the best grade for each issue in a comment with its best grade in earlier comments. Count the comment as redundant only if every issue appeared earlier and none improved. Two examples in one comment can repeat a claim without repeating a comment. A later comment that supplies the missing fix also earns its place. [Check the grouping](scoring.md#count-whole-comments) before interpreting redundancy as noise.
+
 ## 6. Investigate unexpected findings
 
 Pool unmatched claims across versions by cause, hiding which release found them. Check the trigger on both revisions against the [same evidence criteria](corpus.md#verify-what-changed). Agreement between judges alone cannot verify a new defect. Keep uncertain attribution and unverified causes pending. Apply any new evidence to both releases.
+
+Track reproduced discoveries in a separate register. Save the claim IDs, underlying cause and base, head and repair observations. For each release, report which of those causes still get a diagnosis and which still get a safe remedy. Identify the release that supplied each discovery: finding it in that release's own comments is retrospective.
 
 Every published claim stays in the precision denominator. The lower bound gives pending issues no credit. The upper bound adds one per pending issue with a published grade of 2 or 3. A verified new defect counts towards both bounds at the same grade threshold. Unsupported or pre-existing claims earn no credit, even at grade 3.
 

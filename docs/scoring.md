@@ -21,6 +21,12 @@ The [synthetic review](../testdata/reviews.json) has two reference defects. It c
 
 Detection falls from **2/2 to 1/2** after filtering. Actionable recall stays at **1/2**. Precision is between **1/6 and 2/6** depending on the pending claim. Duplicates account for **3/6**. There are no clean controls, so the false-alarm rate is unknown.
 
+## Count whole comments
+
+`duplicates` counts extra claims. To measure [redundant comments](methodology.md#5-count-detections-and-noise), join each published claim to its original comment and publication position outside the scorer. Without that mapping, as in the example above, report the comment rate as unknown.
+
+Check the result by removing every flagged comment together, holding grades and groups fixed. The best published grade for every issue, including pending ones, must stay the same. This checks the arithmetic. Check the grouping separately: if fixing the earlier failure leaves another failure intact, the later comment may be useful even when both judges call it a repeat.
+
 ## An actionable claim can earn no credit
 
 In the [order export case](../testdata/calibration/export.json), both proposed fixes deserve grade 3. Only the missing date is new. The comma bug counts towards the two published claims but earns no credit, even in the upper bound. That gives **1/1 actionable recall and 1/2 precision**. Counting both fixes as regressions would double the precision numerator.

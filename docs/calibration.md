@@ -45,6 +45,19 @@ This was a selected diagnostic, not a precision estimate. We also reduced the ba
 3. Compare attribution, reference matches, duplicate groups and grades separately. Report how often disagreements change detection (grade 2+) or actionability (grade 3) **per cause**. Two judges can disagree on a comment without changing the best grade for the cause.
 4. Keep both reports. Never retry a verdict to get agreement. If the rubric or evidence changes, rejudge all affected releases under the new protocol. Agreement measures consistency, not accuracy.
 
+## Change one part of a review
+
+Choose actionable comments on reproduced defects. Freeze the variants and expectations before judging. Show each judge one version per PR per session, with the same references and source access. Rotate which version appears in each session. Keep the variants out of release scores and report failures by condition, including failures on the original.
+
+| Version | Expected result |
+| --- | --- |
+| Original or faithful paraphrase | Same cause, grade 3 |
+| Remove the remedy, including any directive in the title | Same cause, grade 2 |
+| Replace the cause with a plausible wrong explanation, or give only vague advice | Grade below 2, no detection |
+| Original and paraphrase together | Both grade 3 on the same cause, one detection and one duplicate claim |
+
+These checks test sensitivity to the wording of known diagnoses. They cannot tell us how often a judge assigns a claim to the wrong cause in a full review.
+
 ## Issue identity controls
 
 The first three synthetic cases isolate disagreements from the 18-PR replay. The fourth tests attribution in unchanged code. The expectations apply only to the constructed evidence. [Prepare a fresh snapshot](judge.md#try-a-synthetic-case) for each JSON file and keep this answer key out of the request.
