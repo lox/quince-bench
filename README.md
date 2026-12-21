@@ -1,6 +1,6 @@
 # Quince Bench
 
-Quince Bench evaluates AI code reviewers on real pull requests. Did the reviewer catch the bug the change introduced? Could the author fix it from the comment? How much noise did they have to read?
+Quince Bench tracks how [Quince](https://quince.sh/) changes from release to release on the same pull requests. Which bugs did it catch or miss this time? Could the author fix them from the comments? How much noise did they have to read?
 
 **[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md) · [Encrypted evidence](docs/results.md)
 
@@ -51,6 +51,6 @@ To request per-PR results, use the **Email** link on [Lachlan Donald’s site](h
 
 ## What the data supports
 
-We reserved 25 of ReviewBench's 219 public PRs for [judge calibration](docs/calibration.md). Our audit of the other 194 yielded **502 provisional causes across 137 PRs** for development. Of these, **25 regressions across 17 PRs** have repeatable checks.
+We reserved 25 of ReviewBench's 219 public PRs for [judge calibration](docs/calibration.md). Our [release baseline](corpus/) uses **502 reference causes across 137 PRs** from the remaining 194. Of these, **25 regressions across 17 PRs** have repeatable checks. Source traces and narrower probes support the rest.
 
-These cases are for testing reviewers and the evaluation process. We still need [independent human review, rights clearance and clean PRs](docs/corpus.md) before publishing comparable scores. This repository does not run a reviewer or publish a leaderboard.
+We maintain the references and report both LLM judges' scores without human verification. These public cases measure progress on known changes. They cannot tell us how Quince performs on unseen projects or how often it raises alarms on clean PRs. Bring your own review runner. This repository provides the judge and scorer.

@@ -1,6 +1,6 @@
 # Corpus acceptance criteria
 
-These are the requirements for including a case in a published comparison. The [ReviewBench audit](../corpus/) records provisional decisions. Even a successful replay still needs independent review and rights clearance. See the [methodology](methodology.md) for how admitted cases affect scores.
+The [ReviewBench audit](../corpus/) supplies references for comparing Quince releases. Select them by the evidence below, before running Quince. See the [methodology](methodology.md) for how references affect scores.
 
 ## Verify what changed
 
@@ -16,24 +16,24 @@ Record the strongest evidence available for each cause:
 
 Confidence concerns the **specific claim**, independent of severity. Use `high` when the evidence establishes the trigger and consequence without a disputed assumption. Use `medium` when the mechanism is supported but its scope or impact needs confirmation. Defer failures that depend on an unproven trigger or contract. Exclude non-defects, unchanged pre-existing behavior and unrelated failures. A flaky check cannot verify a cause.
 
-Only high-confidence causes can advance. A direct source trace may suffice, especially for new functionality with no comparable base. If runtime behavior is in dispute, require a check that resolves it. Two curators independently assess the trigger, cause, severity with rationale, affected paths and repair before seeing reviewer claims. Resolve differences and clear rights before freezing a version. Withhold unresolved causes from scoring. Report counts by evidence type and keep stress PRs separate.
+Include only high-confidence causes. A direct source trace may suffice, especially for new functionality with no comparable base. If runtime behavior is in dispute, require a check that resolves it. Withhold unresolved causes. Report counts by evidence type and keep stress PRs separate.
 
-Match controls by project, change size and risk. Include plausible traps, such as a safe implementation of the same operation. Require passing targeted checks and two independent reviews finding no introduced defect in scope. Record what was checked. An absence of upstream complaints is insufficient.
+Freeze a manifest with the PR, both commit IDs and each cause's ID, description, severity and evidence type. Record its hash. Never add a defect from a release's own comments to its recall denominator. Keep discoveries as regression checks or include them in a new corpus version and rescore both releases.
+
+Clean controls are optional. Match them by project, change size and risk. Require passing targeted checks and a source trace showing why the suspected failure cannot occur. Record what was checked. An absence of upstream complaints is insufficient.
 
 ## Keep answers out of the review
 
-Treat the public corpus as exposed. Flag repositories shared with calibration and never claim an unseen evaluation on public cases. Defer a private holdout until permissioned unpublished changes and controls are available. Reserve those before tuning, exclude calibration overlaps and keep projects, forks, related fixes and near-duplicates together. Record dates and known exposure.
-
-Keep active holdouts out of public plaintext. Only store an [encrypted archive](results.md) here if you have permission to distribute the ciphertext. Limit submissions, return aggregate results only and replace cases before releasing them. Never tune on holdout feedback and then claim the same set is unseen.
+Treat the public corpus as exposed. Record overlap with calibration and earlier runs. Repeated use is intentional for tracking changes on the same inputs. It cannot establish performance on unseen projects.
 
 ## Make runs replayable
 
 Give each reviewer an isolated checkout with the base and head content, the diff and frozen PR title and body. Exclude later history, issue discussions, reference labels, repair patches and hidden checks. Restrict network access to declared model endpoints. Collect published findings as JSON and accept a separate optional candidate stream.
 
-Pin snapshot hashes, environment and reviewer image digests, model revisions, prompts, settings, budgets, retry policy, rubric and judge version. Save raw outputs, selection records, timings, costs and adjudications. Replaying saved decisions should reproduce the exact totals. A fresh model run can differ.
+Pin snapshot hashes, environment and reviewer image digests, model revisions, prompts, settings, budgets, retry policy, rubric and judge versions. Save raw outputs, claim splits, selection records, timings, costs and both sets of decisions. Replaying saved decisions should reproduce the exact totals. A fresh model run can differ.
 
-## Clear rights per case
+## What we share
 
-Record provenance, license, attribution and redistribution permission separately for source, patches, tests, discussions and annotations. Remove personal data and secrets. Publish only cleared material. Where permitted, provide a fetch recipe pinned by hash instead of redistributing source. Otherwise omit the case.
+Publish our method, settings and aggregate scores. Keep [case evidence private](results.md). Follow the applicable licences and provider terms when processing source. If sharing code, patches, tests or review text, check redistribution rights and retain required attribution. Encryption does not grant redistribution rights.
 
 The [ReviewBench MIT notice](../corpus/REVIEWBENCH-LICENSE) covers ReviewBench material. It does not relicense the projects under review. MIT for the Quince Bench harness and CC BY 4.0 for original labels are proposals only. Neither license has been granted here.

@@ -38,12 +38,12 @@ All 16 decisions cited source outside the original excerpts. Fourteen cited an u
 
 This was a selected diagnostic, not a precision estimate. We also reduced the batch size and explicitly asked which revision introduced the failure. The exercise motivated the [current protocol](judge.md); it neither isolates the effect of source access nor validates the new prompt.
 
-## How to validate the judge
+## How to check both judges
 
-1. Freeze the rubric and select fresh cases before looking at results. Include credited hits, misses, wrong causes, vague warnings, duplicates and correct cross-file explanations. Keep stress PRs and synthetic examples separate.
-2. Have two engineers independently validate and group references before seeing comments. Use the frozen snapshots and original review text, not summary counts. Log and exclude unresolved references.
-3. Give humans and judges the same two frozen trees. Shuffle claims and hide reviewer identity, publication stage, original scores and other verdicts. Record attribution, identity and grade separately with evidence from both revisions. A third engineer resolves disagreements.
-4. Report human agreement before adjudication, false matches and misses against adjudicated labels, and grade confusion counts split by same-file and cross-file claims. Compare configurations within PRs. Show counts for sparse groups. Human decisions remain authoritative.
+1. Freeze the rubric and claim-splitting rules. Run the [lost edit example](../testdata/case.json) and the controls below. Check that a vague warning or a different cause earns no detection, a duplicate earns no extra credit and a correct cross-file diagnosis counts. Investigate failures before starting a release run.
+2. Give each judge the same two trees and anonymised claims. Hide the release, publication stage, reviewer severity and prior verdicts. Require a decision per claim and check the cited text against both revisions.
+3. Compare attribution, reference matches, duplicate groups and grades separately. Report how often disagreements change detection (grade 2+) or actionability (grade 3) **per cause**. Two judges can disagree on a comment without changing the best grade for the cause.
+4. Keep both reports. Never retry a verdict to get agreement. If the rubric or evidence changes, rejudge all affected releases under the new protocol. Agreement measures consistency, not accuracy.
 
 ## Issue identity controls
 

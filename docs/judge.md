@@ -33,7 +33,7 @@ Start with `pr`, `references` and `claims`. Add `base` and `head` as full lowerc
 
 The model requests files through JSON messages. The [local reader](../snapshot.go) accepts only `base` or `head`. It can list tracked paths, search for literal text or read a named file. It exposes no shell, working tree, history or network fetch. Each round accepts up to eight requests. Results include at most 8 KiB each and a continuation offset when more is available. Searches skip binary files. Git links and LFS pointers do not bring in external content.
 
-## Inspect decisions before comparing reviewers
+## Inspect decisions before comparing releases
 
 Each verdict has a grade and a separate `sources` comparison. The CLI checks quotations against the claim, the diff or context, and the named file on **each** revision. A real quotation can still support a wrong conclusion. Missing, repeated, truncated or invalid verdicts stop the run without a score.
 
@@ -41,8 +41,8 @@ Each verdict has a grade and a separate `sources` comparison. The CLI checks quo
 | --- | --- |
 | `introduced` | Match the same reference cause or leave the issue `pending` for verification. |
 | `pre-existing` | Keep the grade and mark the issue `preexisting`. It earns no credit. |
-| `uncertain` | Leave the issue `pending` for a human to resolve. |
+| `uncertain` | Leave the issue `pending` unless evidence establishes attribution. |
 
-Unmatched IDs are local to a single judgment. Pool by cause across reviewers and have humans check the proposed attributions and groupings. Follow the [calibration plan](calibration.md) before comparing reviewers.
+Unmatched IDs are local to a single judgment. Compare groups by the claims they contain, not their IDs. [Check both judges](calibration.md#how-to-check-both-judges) and score each separately. Pool [possible new defects](methodology.md#6-investigate-unexpected-findings) by cause across releases before awarding credit.
 
 Keep the case, CLI commit, endpoint, model settings and output together. Each model-backed review includes both revisions, the requested model and a hash of the final request body including prior lookup turns. Combine one-review arrays for the same configuration, judge protocol and corpus with `jq -s 'add'` before scoring.

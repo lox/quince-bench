@@ -1,6 +1,6 @@
 # Score saved judgments
 
-The [Go scorer](../score.go) reads decisions and prints JSON counts. It never calls a model or infers matches from review text. Use human decisions or inspect the [judge's proposals](judge.md) first. See the [methodology](methodology.md) for grading rules and metric definitions.
+The [Go scorer](../score.go) reads decisions and prints JSON counts. It never calls a model or infers matches from review text. Run it separately for each [judge](judge.md) and release. See the [methodology](methodology.md) for grading rules and metric definitions.
 
 After [setup](../README.md#try-the-scorer-offline), run from the repository root:
 

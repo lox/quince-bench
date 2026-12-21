@@ -1,8 +1,8 @@
 # Quince Bench methodology
 
-We measure whether an AI reviewer explains a regression well enough for a pull request author to fix it. **Recall counts distinct defects. Precision counts every claim the author has to read**, including duplicates and claims that match no known defect.
+**Does a new version of Quince explain more regressions well enough for the author to fix them?** We run each version on the same pull requests. Recall counts distinct defects. Precision counts every claim the author has to read, including duplicates and claims that match no known defect.
 
-The [public PRs](../corpus/) are development data. Anyone can score saved decisions. Reproducing specific regressions requires [access to the encrypted evidence](results.md). We have no independently approved reference set, clean controls or validated reviewer rankings yet.
+Quince maintains the benchmark. Two models judge the reviews independently, without human adjudication. We publish both scores and their disagreements. This measures changes on [public development cases](../corpus/). It does not rank products or estimate performance on unseen projects.
 
 ## What changed from ReviewBench
 
@@ -12,7 +12,7 @@ ReviewBench [compares findings within each file](https://review-bench.ai/methodo
 
 This distinction matters beyond the [initial audit of misses](calibration.md#why-audit-hits-as-well-as-misses). In the other 194 PRs, [49 of 92 proposed causes with multiple reports](../corpus/#which-labels-count) span files. Those are provisional groupings, not 49 missed detections.
 
-We also wanted to account for everything the author reads. ReviewBench's [grounded precision](https://github.com/review-bench/ReviewBench/blob/4055596a2bfa9e933a086e5311116f8b1c2b118a/docs/METHODOLOGY.md#71-grounded-precision-and-recall) excludes unmatched findings. Its augmented metrics use a classifier to assess them. We count every published claim, report precision bounds while new claims await human review and keep the same recall denominator for every reviewer.
+We also wanted to account for everything the author reads. ReviewBench's [grounded precision](https://github.com/review-bench/ReviewBench/blob/4055596a2bfa9e933a086e5311116f8b1c2b118a/docs/METHODOLOGY.md#71-grounded-precision-and-recall) excludes unmatched findings. Its augmented metrics use a classifier to assess them. We count every published claim, report precision bounds while claims remain unresolved and keep the same recall denominator across releases.
 
 ## 1. Select the changes
 
@@ -23,8 +23,8 @@ Each [frozen pull request](https://github.com/review-bench/ReviewBench/blob/4055
 | Start with the public corpus | 219 | We reserved 25 PRs to develop and check the judging rules. |
 | Audit the rest | 194 | 2,055 upstream reports labelled true positives introduced by the change. |
 | Group reports by cause | 147 | 751 reports support 604 proposed defects. We deferred, excluded or left the others unassessed. |
-| Select development cases | 137 | 502 high-confidence causes outside the stress cases. Confidence describes evidence, not severity. |
-| Select cases with repeatable checks | 17 | 25 of those 502 causes have a passing base, a specific failure on head and a passing local repair. |
+| Select the release baseline | 137 | 502 high-confidence causes outside the stress cases. Confidence describes evidence, not severity. |
+| Break out the reproducible subset | 17 | 25 of those 502 causes have a passing base, a specific failure on head and a passing local repair. |
 
 The 25 **regressions** in the last row are separate from the 25 **PRs** reserved at the start. AI agents saw the upstream labels during the audit. They checked proposed defects against source and ran targeted probes where possible. They left out-of-scope reports, including security and access-sensitive issues, unassessed.
 
@@ -44,7 +44,7 @@ For example, suppose an importer must reject a row with no unit. In the [synthet
 
 Also check that a valid row still imports. This rules out a repair that simply rejects everything. A narrower probe or a source trace can support a claim without demonstrating this three-way result.
 
-To admit a reference, two human curators independently assess the cause, evidence, severity and repair **before seeing reviewer output**. Resolve differences, clear rights and freeze the reference list. Withhold disputed cases. A **clean control** needs targeted checks and two independent reviews finding no introduced defect in scope. An empty list of upstream reports is insufficient. [Corpus acceptance criteria](corpus.md)
+Apply the [evidence criteria](corpus.md) and [check the reference list](../corpus/#check-the-release-baseline) **before running the release**. Report results by evidence type so readers can see how the reproducible subset compares with source traces and narrower probes. The baseline has no clean controls, so its clean-PR false-alarm rate is unknown.
 
 ## 3. Run the reviewer without the answers
 
@@ -72,7 +72,7 @@ Grade each claim on its own evidence. A correct diagnosis with an incomplete fix
 | 2 | Correct cause and consequence | Switching workspaces cancels the pending write, losing edits. |
 | 3 | Also gives the trigger and a safe remedy | Switch before the debounce fires and cleanup cancels the only write. Flush edits under the old workspace ID before switching. |
 
-The [rubric](../judge.md) requires a quote from the claim, supporting evidence, the base/head comparison and a reason. Hide reviewer identity, ranking, publication stage and severity. The CLI verifies that the quotes exist in the named sources. Humans decide whether they support the conclusion and resolve disputes over attribution, matching and duplicates. [Why we changed the evidence judges see](calibration.md#why-judges-need-both-revisions)
+Give Claude Fable 5.2 and Gemini 4 Neon identical claims. Hide the Quince version, ranking, publication stage, reviewer severity and the other judge's verdict. The [rubric](../judge.md) requires a quote from the claim, supporting evidence, the base/head comparison and a reason. The CLI verifies the quotations, not the conclusions. [Check both judges](calibration.md#how-to-check-both-judges) and score their decisions separately. Never choose the more favourable grade or count the same review twice.
 
 ## 5. Count detections and noise
 
@@ -86,19 +86,25 @@ Only claims about **introduced** failures can match a reference or earn verified
 | Duplicate rate | Published claims beyond the first per issue | All published claims |
 | Clean false-alarm rate | Eligible clean PRs with any unsupported or pre-existing claim published | Completed clean PRs after exclusions |
 
-Report recall overall and separately for high or critical **reference** severity. A failed review contributes its references and no published detections. It cannot count as a clean success. Report completion, cost and elapsed time including retries separately.
+Lead with **published actionable recall**. Report both recall measures overall and separately for high or critical **reference** severity. A failed review contributes its references and no published detections. It cannot count as a clean success. A missing judge decision makes the report incomplete. Never count it as a reviewer miss.
 
 To measure selection loss, compare candidates with published findings **only on PRs with complete capture**. Missing candidates mean unknown coverage. A detection that drops from grade 3 to 2 loses actionability but still counts as detected. [Worked report and JSON format](scoring.md)
 
 ## 6. Investigate unexpected findings
 
-Pool unmatched claims across reviewers by cause, remove identities and have humans check the evidence. Leave uncertain attribution and unverified new causes pending. Every published claim stays in the precision denominator. The lower bound gives pending issues no credit. The upper bound adds one per pending issue with a published grade of 2 or 3. Once humans verify an introduced defect, it counts towards both bounds at the same grade threshold. Unsupported or pre-existing claims earn no credit, even at grade 3.
+Pool unmatched claims across versions by cause, hiding which release found them. Check the trigger on both revisions against the [same evidence criteria](corpus.md#verify-what-changed). Agreement between judges alone cannot verify a new defect. Keep uncertain attribution and unverified causes pending. Apply any new evidence to both releases.
+
+Every published claim stays in the precision denominator. The lower bound gives pending issues no credit. The upper bound adds one per pending issue with a published grade of 2 or 3. A verified new defect counts towards both bounds at the same grade threshold. Unsupported or pre-existing claims earn no credit, even at grade 3.
 
 Set aside a control with a pending issue. If a new defect is confirmed, remove that control from the clean comparison for everyone. **Never change recall for one reviewer.** Add new references only in a new corpus version and rescore every saved submission.
 
 ## 7. Interpret and reproduce a result
 
-Record the corpus and code revisions, reviewer and judge models, prompts, evidence access, budgets, retries and environment. Preserve inputs, raw outputs, selection decisions, human rulings and per-PR results subject to [sharing permissions](corpus.md#clear-rights-per-case). Replay saved decisions to reproduce totals. Fresh model calls can differ. Compare configurations on the same PRs. Report older excerpt-only runs separately. Never replace selected verdicts in a frozen run with a more informed second pass.
+Before publishing, reconcile each judge's PRs and references against the frozen manifest, including failures. [Replay the scores](scoring.md#replay-a-batch) from saved decisions. Publish aggregate counts, versions, exclusions, completion, claims per PR, duplicates, median and p95 time including retries, and reviewer cost separately from judging cost. Keep [per-PR evidence private](results.md).
+
+For each judge, count which causes gained or lost actionable advice. Estimate a 95% interval for the paired change in actionable recall by resampling whole repositories, keeping both releases together. Separately report variation across repeat runs on a subset chosen in advance. Use the first run for each release, never the best. If judges disagree on direction, either interval includes zero or the change is within run variation, report it as inconclusive.
+
+When references, claim splitting, rubric or judges change, version the benchmark and evaluate both releases under the same rules. Reuse saved review text when inputs are unchanged. Rerun reviews for new or changed inputs. Keep older excerpt-only runs separate.
 
 These public changes may appear in training data. The original reports influence which bugs we look for, and repeatable checks favour failures with a comparable baseline. A reviewer can find real bugs we missed. Two judges can agree and both be wrong. Results on this subset cannot establish performance on unseen projects or predict whether authors will accept a fix.
 

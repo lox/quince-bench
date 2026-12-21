@@ -2,7 +2,7 @@
 
 Looking for per-PR results? [Request them by email](../README.md#how-to-request-results).
 
-Publish the method, settings, synthetic examples and aggregate counts. Keep answer keys, replay probes, raw reviews, judge decisions, human rulings and per-PR results in [age](https://age-encryption.org/) archives. Even a score report can identify a missed defect in `lost`.
+Publish the method, settings, synthetic examples and aggregate counts. Keep answer keys, replay probes, raw reviews, judge decisions and per-PR results in [age](https://age-encryption.org/) archives. Even a score report can identify a missed defect in `lost`.
 
 ## Open an archive
 
@@ -38,4 +38,4 @@ Encryption needs only the public recipients. It replaces the sibling archive, le
 
 ## Exposure and rights
 
-Archive names, sizes and history are public. [Clear redistribution rights](corpus.md#clear-rights-per-case) even for ciphertext. Keep anything else off GitHub. Check provider retention and training terms before sending evidence for inference. Rewriting history reduces exposure in new clones. It cannot recall old clones, cached commits or training data, or make the public ReviewBench cases a fresh holdout.
+Archive names, sizes and history are public. [Check redistribution rights](corpus.md#what-we-share) even for ciphertext. Keep anything else off GitHub. Check provider retention and training terms before sending evidence for inference. Rewriting history reduces exposure in new clones. It cannot recall old clones, cached commits or training data, or make the public ReviewBench cases a fresh holdout.
