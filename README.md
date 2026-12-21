@@ -4,6 +4,10 @@ Quince Bench tracks how [Quince](https://quince.sh/) changes from release to rel
 
 **[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md) · [Encrypted evidence](docs/results.md)
 
+## [First baseline · 21 December 2026](results/2026-12-21/)
+
+Both judges credited Quince with actionable fixes for **36 of 40 high-severity bugs**. Across all 502 known bugs, Claude Fable 5.2 credited 315 fixes and Gemini 4 Neon credited 311. A separate audit found a reason to block on 55 of the 67 PRs that would have failed the check. [Results and limitations](results/2026-12-21/) · [Aggregate JSON](results/2026-12-21/summary.json)
+
 ## Why a separate benchmark?
 
 We started by testing Quince on [ReviewBench](https://review-bench.ai/). When we [checked the apparent misses](docs/calibration.md#why-audit-hits-as-well-as-misses), we found bugs the reviewer had already explained in another file.
