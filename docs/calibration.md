@@ -10,6 +10,16 @@ The 25 PRs had 35 high-severity references. Excluding one stress case left 33 ac
 
 Adding those nine gives 28/33. **That is not a validated recall estimate.** The audit examined only misses, knew the outcome and counted multiple manifestations of some defects. ReviewBench scores remain unchanged.
 
+## Rehearse before measuring a release
+
+For [Quince 0ecf7d2](https://github.com/lox/quince/commit/0ecf7d24555e20f53ff449ba0f3af70a702792df), reserve zero-based indices `20, 124, 1, 78, 9` in the [full manifest](https://github.com/review-bench/ReviewBench/blob/4055596a2bfa9e933a086e5311116f8b1c2b118a/corpus/manifest.json). These five calibration cases exercise a single review, full and partial overlap after escalation, cross-file matches and the publication cap. None contributes to the [137-PR baseline](../corpus/#check-the-release-baseline).
+
+Replay the saved paired reviews first. Of 82 anchored candidates, overlap removes 20 and the cap removes 12, leaving 50 comments. Compare the selected comments in order. Fresh reviews can differ. Keep the 20-comment cap, the two-high-issue escalation threshold and the overlap rule fixed.
+
+Before scaling, check that the reviewer gets only the pinned inputs, both judges get identical blinded claims, and both reports replay byte for byte. Simulate a review failure, a missing candidate capture and a missing judgment. They must respectively cost recall, exclude the PR from selection-loss analysis and block a complete report. Record time and spend separately for reviews and judgments.
+
+Use the first run for each release. For later repeatability checks, take the 25 baseline PRs with the lowest SHA-256 of the UTF-8 string `quince-repeat-v1:` followed by the manifest PR key, without a newline. Keep the two extra runs on these PRs separate from the release score.
+
 ## What the two judges disagreed on
 
 After examining seven PRs, we gave Fable 5.2 and Gemini 4 Neon the same 135 published findings from Sol + DeepSeek on the remaining 18. We used ReviewBench's original positives at all severity levels as references. We changed the [original rubric](https://github.com/lox/quince-bench/blob/d016295a8299c0c35b78f177f8df9e5739ecd985/judge.md) after three disagreements about which defect a finding described, then ran the [revised rubric](https://github.com/lox/quince-bench/blob/1c721dc7c6ccf4977a2d270542ba61bb941be540/judge.md) on the same inputs.
