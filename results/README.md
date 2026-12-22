@@ -4,6 +4,35 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 22 December 2026 · Experiment 3: verify findings before publication
+
+**Keep the release behaviour.** Verification cut 52 comments, but the share of failed checks with a valid reason to block fell from 82% to 79%. Both judges counted six fewer actionable fixes, including the same high-severity bug.
+
+We reused the release reviews from GPT-6.2 Sol and the 43 DeepSeek V4.1 Flash escalations. The 136 completed PRs yielded 1,166 candidate comments. The one setup failure still counts as 13 misses. We replayed both judges’ saved grades on all 1,334 claims because no comment text changed.
+
+GPT-6.1 Terra received 1,158 candidates and both revisions, without reviewer names, severity, publication status or reference answers. We limited verification to functional and maintenance issues. We withheld eight candidates from Terra and it excluded eight more. All 16 kept their original severity.
+
+Full verification rejected 22 candidates, treated 46 uncertain findings as advisory and removed 174 candidates as duplicates before Quince applied its overlap rule and 20-comment cap. When Terra judged that one repair would resolve multiple comments, we kept the strongest verdict, breaking ties by quality of the suggested fix and then original order. The two severity checks kept the original published comments. One allowed promotions and demotions, the other only demotions.
+
+| Configuration | Fable fixes | Neon fixes | High fixes, each | High fixes in blockers, Fable | High fixes in blockers, Neon | Comments | Justified / failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Release | 315/502 | 311/502 | 36/40 | 25/40 | 25/40 | 963 | 55/67 |
+| Full verification | 309/502 | 305/502 | 35/40 | 21/40 | 20/40 | 911 | 49/62 |
+| Severity only | 315/502 | 311/502 | 36/40 | 21/40 | 20/40 | 963 | 49/61 |
+| Demotions only | 315/502 | 311/502 | 36/40 | 20/40 | 19/40 | 963 | 42/47 |
+
+**Quince stopped blocking seven PRs that warranted it.** Four more still failed, but no longer for a valid reason. Five PRs gained a valid reason to block. Of the 62 failures, 11 warranted advice only, one had no supported diagnosis and one remained uncertain. Demotions alone raised the justified share to 89% but lost 13 of the 55 previously justified failures.
+
+We kept the original 188 blocking assessments. GPT-6.3 Astra checked 60 additional claims that could now block a merge, without seeing Terra’s verdicts. It agreed with the earlier decision on whether to block for 46 of 51 repeated claims. We did not measure overall precision.
+
+Actionable recall fell 1.20 percentage points for each judge (95% intervals −2.09 to −0.40 for Fable and −2.09 to −0.41 for Neon). At equal comment counts per PR, 911 per configuration, the verifier trailed by one fix per judge. Both intervals included zero.
+
+**Duplicate removal caused all six losses per judge.** The judges agreed on five of those losses. Neither credited a new fix. Comments that added no new issue or better advice fell from 40 to 11 for Fable and 41 to 11 for Neon. For the lost high-severity bug, the verifier discarded Sol’s comment in favour of DeepSeek’s. Quince then hid DeepSeek’s comment because its lines overlapped a different Sol finding. A follow-up replay without duplicate removal restored every lost fix, with 944 comments.
+
+In a second follow-up, applying only Terra’s outright rejections to the published list removed 19 comments without changing any known actionable fix or failed check. A separate source audit found that nine lacked support and five described pre-existing problems. Three raised valid advisory issues outside the reference set. One remained unresolved and one fell outside scope.
+
+Terra used ChatGPT subscription quota with no additional Amp charge. Twelve of 36 batches needed a continuation. Batches covered one to four PRs and took a median of 3m 17s including setup and pauses. These timings do not predict production latency.
+
 ## 22 December 2026 · Experiment 2: specialise DeepSeek in downstream failures
 
 **Keep the current threshold and test the specialist on fresh PRs.** Replacing the second generalist with a specialist recovered two high-severity fixes even at the current threshold. Both came from PRs that inspired the change. Quince marked both findings advisory, so actionable blocking comments still covered 25 of 40 high-severity bugs.
