@@ -4,6 +4,34 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 22 December 2026 · Experiment 3b: verify with Claude Opus 5.6
+
+**Keep the release behaviour.** Opus cut 86 comments and raised the share of justified failures from 82% to 88%. It also let 18 PRs through that warranted blocking. All three PRs it newly blocked warranted advice only.
+
+We replaced GPT-6.1 Terra with Opus as the verifier in Experiment 3. Both saw the same 36 blinded batches: 1,158 candidates and both revisions of 136 PRs. We kept eight candidates outside the trial unchanged. We reused the Sol and DeepSeek reviews, Quince’s publication rules and both judges’ saved grades on 1,334 claims. The one failed setup still counts as 13 misses.
+
+| Configuration | Fable fixes | Neon fixes | High fixes (Fable, Neon) | High fixes in blockers (Fable, Neon) | Comments | Justified / failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Release | 315/502 | 311/502 | 36/40, 36/40 | 25/40, 25/40 | 963 | 55/67 |
+| Terra | 309/502 | 305/502 | 35/40, 35/40 | 21/40, 20/40 | 911 | 49/62 |
+| Opus 5.6 | 307/502 | 304/502 | 36/40, 36/40 | 17/40, 16/40 | 877 | 37/42 |
+| Opus, severity only | 315/502 | 311/502 | 36/40, 36/40 | 17/40, 16/40 | 963 | 37/42 |
+| Opus, demotions only | 315/502 | 311/502 | 36/40, 36/40 | 16/40, 15/40 | 963 | 36/38 |
+| Opus, no duplicate removal | 312/502 | 308/502 | 36/40, 36/40 | 17/40, 16/40 | 923 | 37/42 |
+| Opus, rejections only | 312/502 | 308/502 | 36/40, 36/40 | 25/40, 25/40 | 921 | 55/67 |
+
+**Severity changes alone explain the lost blocks.** Each judge still credited the same 36 high-severity fixes as in the release. Opus moved nine of Fable’s and ten of Neon’s from blocking to advisory, and promoted one for each. Of 55 previously justified failures, 36 kept a valid reason to block, 18 passed and one still failed for the wrong reason. One previously unjustified failure gained a valid reason. Of the 42 failures with Opus, four warranted advice only and one remained uncertain.
+
+**Duplicate removal cost five to six fixes.** Opus rejected 47 candidates and we removed 206 more as duplicates before publication. Comments that added no new issue or better advice fell from 40 to five for Fable and 41 to four for Neon. Both judges credited one new medium-severity fix. Fable lost nine fixes and Neon lost eight. Keeping duplicates restored six and five respectively. In some cases the surviving comment discussed multiple problems, but the original judges credited only one. We kept those grades unchanged.
+
+Applying only outright rejections to the release list removed 42 comments and cost three fixes per judge. A separate source audit classified their 44 claims as 13 valid advisory issues, 13 unsupported, 12 pre-existing, four uncertain and two out of scope.
+
+We reused earlier source assessments. Without seeing Opus’s decisions, GPT-6.3 Astra checked 29 additional rejected claims and ten potential blockers. It repeated the earlier block or no-block outcome on 31 of 34 masked repeats (27 of 30 excluding uncertain and out-of-scope cases). We did not measure overall precision.
+
+Against the release, actionable recall fell 1.59 percentage points for Fable (95% interval −2.89 to −0.42) and 1.39 for Neon (−2.63 to −0.36). At equal comment counts per PR, 877 per configuration, Opus led by two and four fixes. Against Terra at full volume it trailed by two and one. All four of those comparisons had intervals spanning zero.
+
+Opus used Claude subscription quota with no additional Amp charge. All 36 batches finished without a restart, taking a median of 4m 54s including setup. We used each model’s default effort (medium for Opus, low for Terra). These timings do not predict production latency.
+
 ## 22 December 2026 · Experiment 3: verify findings before publication
 
 **Keep the release behaviour.** Verification cut 52 comments, but the share of failed checks with a valid reason to block fell from 82% to 79%. Both judges counted six fewer actionable fixes, including the same high-severity bug.
