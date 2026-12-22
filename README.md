@@ -2,7 +2,7 @@
 
 Quince Bench tracks how [Quince](https://quince.sh/) changes from release to release on the same pull requests. Which bugs did it catch or miss this time? Could the author fix them from the comments? How much noise did they have to read?
 
-**[Methodology](docs/methodology.md)** · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md) · [Encrypted evidence](docs/results.md)
+**[Methodology](docs/methodology.md)** · [Experiment log](results/) · [ReviewBench corpus](corpus/) · [Judge](docs/judge.md) · [Scorer](docs/scoring.md) · [Encrypted evidence](docs/results.md)
 
 ## [First baseline · 21 December 2026](results/2026-12-21/)
 

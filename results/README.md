@@ -1,0 +1,44 @@
+# Quince Bench experiment log
+
+We compare changes against the [21 December 2026 release baseline](2026-12-21/) without changing its scores. [Request private evidence](../README.md#how-to-request-results) by date and experiment name.
+
+Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
+
+## 22 December 2026 · Experiment 1: run DeepSeek on every PR
+
+**Keep the escalation threshold.** The judges agreed on 13 additional actionable fixes: six medium and seven low severity. Neon credited one more low-severity fix. Quince would publish 157 more comments without catching another high-severity bug.
+
+We reused the GPT-6.2 Sol reviews from [Quince 0ecf7d2](https://github.com/lox/quince/tree/0ecf7d24555e20f53ff449ba0f3af70a702792df). The baseline called DeepSeek V4.1 Flash when Sol flagged at least two high or critical issues on changed lines. We kept those 43 second reviews and all prior grades, then ran DeepSeek independently on the other 93 completed PRs. Both judges scored the same 451 new claims blind. One setup failure still counts as 13 misses across the 137 PRs.
+
+| Second review | Fable | Neon | High, each judge | Comments | Justified / failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| At least two high or critical findings | 315/502 | 311/502 | 36/40 | 963 | 55/67 |
+| Every completed PR | 328/502 | 325/502 | 36/40 | 1,120 | 55/71 |
+
+Published actionable recall rose **2.59 percentage points** for Fable (95% interval +1.11 to +4.48) and **2.79** for Neon (+1.27 to +4.72). Neither lost a baseline fix. Only six high-severity bugs were on the 93 affected PRs. Sol already covered five, leaving just one opportunity to improve.
+
+- A separate audit found two false alarms, one advisory issue and one unresolved case among the four new failed checks. We did not measure overall precision.
+- Before filtering, actionable coverage on the 489 bugs with captured reviews rose from 325 to 346 for Fable and 321 to 341 for Neon. Line overlap hid seven and five new fixes respectively. The 20-comment cap hid one more for each judge.
+- Keeping only the top-ranked comments up to each PR’s original count gained no fixes and lost the same three for both judges (312 for Fable, 308 for Neon).
+- Falling back to Sol whenever a second review exceeded seven minutes reduced the gain to nine fixes for Fable (307 → 316) and ten for Neon (303 → 313).
+
+Amp charged $9.52 for the extra reviews and about $69.25 for Neon judging. Fable used subscription quota. Summing reviewer times per PR including setup, the median rose from 2m 09s to 6m 22s. Production costs and latency may differ.
+
+## 22 December 2026 · Prompt trial: trace downstream effects
+
+**Keep the original prompt.** Asking reviewers to trace changed values and new files through their consumers helped on the examples that motivated the edit. The wider comparison was inconclusive.
+
+In 12 fresh Sol-only reviews, the original prompt caught one of three targeted bugs and the revision caught all three. Neither reported the target after its repair. We graded these cases blind before revealing the prompt, without the two benchmark judges. The repairs addressed only the targets, so these were not clean PRs.
+
+We compared the saved baseline with the revised prompt (local Quince revision `08700ca`) on [25 preselected baseline PRs](../docs/calibration.md#rehearse-before-measuring-a-release) from 24 repositories. This sample excluded the three examples above and the 25 judge calibration PRs. Both configurations triggered six second reviews under the usual threshold.
+
+| Prompt | Fable | Neon | High, each judge | Comments | Failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 53/77 | 53/77 | 3/3 | 159 | 11 |
+| Revised | 53/77 | 51/77 | 3/3 | 151 | 12 |
+
+Fable gained five fixes and lost five (95% interval −10.87 to +8.05 percentage points). Neon gained five and lost seven (−13.11 to +5.06). Both intervals include zero.
+
+## Adding a result
+
+Add the newest experiment first. Record the date, decision, versions, sample, what changed and what stayed fixed. Include both judges’ counts, trade-offs and limitations. Keep [per-PR evidence private](../docs/results.md).
