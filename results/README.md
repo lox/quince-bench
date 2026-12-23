@@ -4,6 +4,34 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 23 December 2026 · Experiment 4: Claude Sonnet 5.6 as primary reviewer
+
+**Keep GPT-6.2 Sol as primary.** Switching to Sonnet cut 104 comments. Fable counted 38 fewer actionable fixes and Neon counted 36 fewer. Both configurations covered 36 of 40 high-severity bugs per judge.
+
+We gave Sonnet the same prompt and snapshots as Sol on 136 PRs. One setup failure still counts as 13 misses. We compared Sonnet at its default high effort with Sol at medium, so the reasoning budgets differ. Both judges independently graded all 849 new claims blind. We reused the saved Sol and DeepSeek V4.1 Flash reviews and grades.
+
+Quince calls DeepSeek when the primary flags at least two high or critical issues on changed lines. Sonnet triggered 42 second reviews and Sol triggered 43, with 31 PRs in common. We kept the overlap rule and 20-comment cap unchanged.
+
+| Reviewers | Fable fixes | Neon fixes | High fixes, each | High fixes in blockers, each | Comments | Justified / failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sol + DeepSeek (release) | 315/502 | 311/502 | 36/40 | 25/40 | 963 | 55/67 |
+| Sonnet + DeepSeek | 277/502 | 275/502 | 36/40 | 27/40 | 859 | 50/63 |
+| Sol alone | 292/502 | 290/502 | 35/40 | 25/40 | 807 | 55/67 |
+| Sonnet alone | 261/502 | 261/502 | 36/40 | 27/40 | 739 | 49/63 |
+
+With the usual second-review rule, Fable counted 38 gains and 76 losses, a change of −7.57 percentage points in actionable recall (95% interval −11.95 to −3.34). Neon counted 37 gains and 73 losses, a change of −7.17 points (−11.57 to −2.94). The judges agreed on 35 gains and 71 losses. Counting diagnoses even without a safe fix, Fable went from 320 to 286 and Neon from 315 to 282. High-severity detections held at 37 for Fable and rose from 36 to 37 for Neon.
+
+**The gap was already present before filtering.** On the 489 bugs with captured reviews, Sol plus DeepSeek had 325 actionable fixes for Fable and 321 for Neon. Sonnet plus DeepSeek had 287 and 284. Both judges credited Sonnet plus DeepSeek with 37 high-severity fixes before publication. Quince hid one of those fixes because DeepSeek’s comment overlapped Sonnet’s on the same lines. Both judges said the surviving comment diagnosed the bug without giving an actionable fix.
+
+**Sonnet blocked fewer PRs for a valid reason.** Each judge credited five new high-severity fixes in blocking comments and lost three, with both intervals spanning zero. But of the 55 PRs the release justifiably blocked, Sonnet passed nine and blocked three without a confirmed reason. Seven other PRs gained a confirmed reason to block. Of Sonnet’s 63 failures, seven warranted only advice and six remained unresolved.
+
+GPT-6.3 Astra checked 173 new blocking claims against both revisions and agreed with the earlier block or no-block decision on 45 of 52 masked repeats. We kept the original decisions on repeats. The published comments contained 1,102 claims with Sol and 980 with Sonnet. We did not measure overall precision.
+
+- To compare **equal comment counts per PR**, we trimmed each longer list to match the shorter one in publication order (784 comments per configuration). The difference was inconclusive: Fable went from 274 to 265 fixes (−1.79 points, −5.52 to +1.88) and Neon from 271 to 263 (−1.59 points, −5.22 to +1.99).
+- Falling back to the primary when a second review exceeded seven minutes dropped 11 second reviews for Sol and seven for Sonnet. Fable went from 307 to 275 fixes and Neon from 303 to 273.
+
+Summing reviewer times per PR including setup, the median rose from 2m 09s to 2m 50s and the 95th percentile fell from 12m 09s to 11m 57s. Sonnet used subscription quota. Replaying DeepSeek incurred no new charge. Amp charged $95.32 for Neon judging. Fable used subscription quota for 547 decisions. The remaining 302 cost an estimated $84.94 at Anthropic list prices. These are experiment costs and timings, not production estimates.
+
 ## 22 December 2026 · Experiment 3b: verify with Claude Opus 5.6
 
 **Keep the release behaviour.** Opus cut 86 comments and raised the share of justified failures from 82% to 88%. It also let 18 PRs through that warranted blocking. All three PRs it newly blocked warranted advice only.
