@@ -4,6 +4,22 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 23 December 2026 · Replay: anchor comments that start one line early
+
+**Sol + DeepSeek recovered one actionable fix.** Both reviewers had diagnosed the same medium-severity bug, but Quince discarded both comments because their ranges started one line before the change. [Quince d79e996](https://github.com/lox/quince/commit/d79e9968238775b45a21ee115249f6ce6bdc56a6) trims that line only if the next line changed and falls inside the reported range. One comment survived overlap filtering. The default pair gained 0.20 percentage points of actionable recall (paired 95% interval 0.00 to 0.67). High-severity coverage and pass/fail decisions stayed the same in every row.
+
+| Reviewers | Fable fixes | Neon fixes | Change per judge | High fixes, each | Comments | Justified / failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sol + DeepSeek | 316/502 | 312/502 | +1 | 36/40 | 966 | 55/67 |
+| Sol + Sonnet | 303/502 | 301/502 | 0 | 36/40 | 971 | 56/67 |
+| Sol alone | 293/502 | 291/502 | +1 | 35/40 | 809 | 55/67 |
+| Sonnet + DeepSeek | 278/502 | 276/502 | +1 | 36/40 | 861 | 50/63 |
+| Sonnet alone | 261/502 | 261/502 | 0 | 36/40 | 740 | 49/63 |
+
+Sol + Sonnet gained the same fix but lost a different one at the 20-comment cap. For the default pair, Quince kept all 963 original comments and added three. GPT-6.3 Astra assessed the two new blocking claims across all configurations: one warranted advice and one fell outside the audit scope. The latter stayed in the default pair’s denominator. Distinct reasons to block went from 113/188 to 113/189 claims. Overall precision remains unknown.
+
+We replayed the saved GPT-6.2 Sol, DeepSeek V4.1 Flash and Claude Sonnet 5.6 reviews from the release and Experiments 1, 4 and 5. The original escalation rule still triggered on 43 PRs for Sol and 42 for Sonnet. Fable and Neon independently judged just the five recovered comments on four PRs, blind, with both source revisions. We kept prior grades, including for displaced comments, and counted the 13 misses on the failed setup. The [aggregate JSON](2026-12-23/summary.json) gives detection, recall and intervals. `reviewedAt` identifies the original reviewer code and `quince` identifies the replay. Times and costs come from the original reviews.
+
 ## 23 December 2026 · Experiment 5: Claude Sonnet 5.6 as second reviewer
 
 **Keep DeepSeek V4.1 Flash as the second reviewer.** On the same 43 escalations, Sonnet added 11 actionable fixes beyond GPT-6.2 Sol alone. DeepSeek added 23 for Fable and 21 for Neon. Eight of Sonnet’s 11 were also in DeepSeek’s reviews. Each judge credited both pairings with the same 36 high-severity fixes.
