@@ -1,4 +1,4 @@
-// Command quince-bench scores one batch of saved review judgments.
+// Command quince-bench serves source evidence, judges claims or scores saved judgments.
 package main
 
 import (
@@ -13,19 +13,25 @@ import (
 func main() {
 	model := flag.String("judge", "", "judge one case with this model instead of scoring saved judgments")
 	endpoint := flag.String("endpoint", "", "full Chat Completions URL for -judge")
+	port := flag.String("lookup", "", "serve one case's source on a loopback MCP port; write private lookup history to stdout")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Usage: quince-bench < reviews.json\n       QUINCE_BENCH_REPO=GIT_DIR quince-bench -judge MODEL -endpoint URL < case.json")
+		fmt.Fprintln(os.Stderr, `Usage: quince-bench < reviews.json
+       QUINCE_BENCH_REPO=GIT_DIR quince-bench -judge MODEL -endpoint URL < case.json
+       QUINCE_BENCH_REPO=GIT_DIR quince-bench -lookup PORT < case.json > turns.jsonl`)
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if flag.NArg() != 0 || (*model == "") != (*endpoint == "") {
+	if flag.NArg() != 0 || (*model == "") != (*endpoint == "") || (*port != "" && *model != "") {
 		flag.Usage()
 		os.Exit(2)
 	}
 	var err error
-	if *model != "" {
+	switch {
+	case *port != "":
+		err = serveLookup(os.Stdin, os.Stdout, *port)
+	case *model != "":
 		err = judge(os.Stdin, os.Stdout, *model, *endpoint)
-	} else {
+	default:
 		err = run(os.Stdin, os.Stdout)
 	}
 	if err != nil {

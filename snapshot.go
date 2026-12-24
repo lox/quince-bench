@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -17,6 +18,18 @@ import (
 type snapshot struct {
 	dir  string
 	revs map[string]string
+}
+
+func (c judgeCase) snapshot() (snapshot, string, error) {
+	s := snapshot{dir: os.Getenv("QUINCE_BENCH_REPO"), revs: map[string]string{"base": c.Base, "head": c.Head}}
+	diff, err := s.diff()
+	if err != nil {
+		return snapshot{}, "", err
+	}
+	if c.Diff != "" && c.Diff != diff {
+		return snapshot{}, "", errors.New("case diff does not match the pinned commits")
+	}
+	return s, diff, nil
 }
 
 func (s snapshot) git(args ...string) ([]byte, error) {
@@ -63,18 +76,42 @@ type page struct {
 	Next int    `json:"next_offset,omitempty"`
 }
 
+func (s snapshot) lookupRound(queries []lookup, round int) ([]byte, error) {
+	if round >= 12 {
+		return nil, errors.New("lookup budget exhausted after 12 rounds")
+	}
+	if len(queries) == 0 || len(queries) > 8 {
+		return nil, errors.New("expected 1–8 lookups")
+	}
+	for _, q := range queries {
+		if _, ok := s.revs[q.Revision]; !ok || q.Offset < 0 || (q.Path != "" && q.Search != "") || strings.ContainsRune(q.Search, 0) {
+			return nil, errors.New("expected base or head, a nonnegative offset and at most one of path or search")
+		}
+	}
+	results := make([]page, len(queries))
+	for i, q := range queries {
+		p, err := s.lookup(q)
+		if err != nil {
+			return nil, err
+		}
+		results[i] = p
+	}
+	return json.Marshal(map[string]any{"results": results, "rounds_left": 11 - round})
+}
+
+func validSourcePath(path string) bool {
+	return fs.ValidPath(path) && path != "." && !strings.ContainsRune(path, 0)
+}
+
 func (s snapshot) file(rev, path string) ([]byte, error) {
-	if !fs.ValidPath(path) || path == "." {
+	if !validSourcePath(path) {
 		return nil, errors.New("expected a repository-relative file path")
 	}
 	return s.git("cat-file", "blob", rev+":"+path)
 }
 
 func (s snapshot) lookup(q lookup) (page, error) {
-	rev, ok := s.revs[q.Revision]
-	if !ok || q.Offset < 0 || (q.Path != "" && q.Search != "") {
-		return page{}, errors.New("expected base or head, a nonnegative offset and at most one of path or search")
-	}
+	rev := s.revs[q.Revision]
 	var data []byte
 	var err error
 	switch {

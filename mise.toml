@@ -43,6 +43,11 @@ shell = "sh -c"
 raw = true
 run = 'go run . -judge "${MODEL:?Set MODEL}" -endpoint "${ENDPOINT:?Set ENDPOINT}"'
 
+[tasks.lookup]
+description = "Serve one case from stdin on loopback for an MCP judge; redirect stdout to a private journal"
+raw = true
+run = 'go run . -lookup "${LOOKUP_PORT:-4100}"'
+
 [tasks.require-corpus]
 hide = true
 shell = "sh -ec"

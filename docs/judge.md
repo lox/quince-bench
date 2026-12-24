@@ -33,6 +33,21 @@ Start with `pr`, `references` and `claims`. Add `base` and `head` as full lowerc
 
 The model requests files through JSON messages. The [local reader](../snapshot.go) accepts only `base` or `head`. It can list tracked paths, search for literal text or read a named file. It exposes no shell, working tree, history or network fetch. Each round accepts up to eight requests. Results include at most 8 KiB each and a continuation offset when more is available. Searches skip binary files. Git links and LFS pointers do not bring in external content.
 
+### Connect a judge through MCP
+
+If your judge runs in a separate agent, `mise run lookup` serves the same reader without calling a model. Use a trusted, isolated machine. Any local process can read the two trees while the server is running. Never forward the port. With `QUINCE_BENCH_REPO` and `$trial/case.json` from the synthetic example, run:
+
+```sh
+umask 077
+mise run lookup < "$trial/case.json" > "$trial/turns.jsonl"
+```
+
+Allow only the `lookup` tool at `http://127.0.0.1:4100/mcp` (`LOOKUP_PORT` overrides the port). The server accepts JSON POST requests over Streamable HTTP. For example, a client can call `lookup` with `{"lookups":[{"revision":"base","path":"store.ts"},{"revision":"head","search":"clearTimeout"}]}`. The text result contains `results` and `rounds_left`.
+
+Give the agent the rubric and **only the blinded packet**: diff, context, reference descriptions and claim text under aliases. Have it call the tool instead of returning lookup messages. The private case stays with the operator. All clients share 12 rounds. Stop the server after each case and start a fresh one with a new journal for the next case.
+
+The [server](../lookup.go) writes one JSON line per successful round with `queries` and `reply`, including source text. [Protect the journal](results.md) like the case. It contains no verdicts. Save the agent's final response separately and replay the rounds and verdict through the judge checks before scoring.
+
 ## Inspect decisions before comparing releases
 
 Each verdict has a grade and a separate `sources` comparison. The CLI checks quotations against the claim, the diff or context, and the named file on **each** revision. A real quotation can still support a wrong conclusion. Missing, repeated, truncated or invalid verdicts stop the run without a score.

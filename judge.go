@@ -92,13 +92,9 @@ func judge(in io.Reader, out io.Writer, model, endpoint string) error {
 		aliases[index] = key
 		p.Claims[key] = c.Claims[index].Text
 	}
-	s := snapshot{dir: os.Getenv("QUINCE_BENCH_REPO"), revs: map[string]string{"base": c.Base, "head": c.Head}}
-	diff, err := s.diff()
+	s, diff, err := c.snapshot()
 	if err != nil {
 		return err
-	}
-	if c.Diff != "" && c.Diff != diff {
-		return errors.New("case diff does not match the pinned commits")
 	}
 	p.Diff = diff
 	r.Base, r.Head = c.Base, c.Head
@@ -190,17 +186,10 @@ func ask(model, endpoint string, p packet, s snapshot) (*response, string, error
 		if answer.Lookups == nil {
 			return &answer, fmt.Sprintf("%x", sha256.Sum256(body)), nil
 		}
-		if round >= 12 || len(answer.Lookups) == 0 || len(answer.Lookups) > 8 || answer.Decisions != nil || answer.Sources != nil {
-			return nil, "", errors.New("expected 1–8 lookups without verdicts, at most 12 rounds")
+		if answer.Decisions != nil || answer.Sources != nil {
+			return nil, "", errors.New("expected lookups without verdicts")
 		}
-		results := make([]page, len(answer.Lookups))
-		for i, q := range answer.Lookups {
-			results[i], err = s.lookup(q)
-			if err != nil {
-				return nil, "", err
-			}
-		}
-		data, err = json.Marshal(map[string]any{"results": results, "rounds_left": 11 - round})
+		data, err = s.lookupRound(answer.Lookups, round)
 		if err != nil {
 			return nil, "", err
 		}
