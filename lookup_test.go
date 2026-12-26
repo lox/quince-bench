@@ -147,3 +147,58 @@ func TestLookupBudgetSharedAcrossClients(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckTool(t *testing.T) {
+	var journal bytes.Buffer
+	server := lookupFixture(t, &journal)
+	check := func(decisions string) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		body := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","arguments":{"decisions":` + decisions + `}}}`
+		r := httptest.NewRequest("POST", "http://127.0.0.1:4100/mcp", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		server.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	const source = `"source":{"attribution":"introduced","comparison":"Cleanup now cancels the write.","base":[{"path":"store.ts","quote":"persist(id, edits)"}],"head":[{"path":"store.ts","quote":"clearTimeout(timer)"}]}}`
+	var drafts []string
+	for _, x := range []struct{ claim, issue, quote string }{
+		{"c1", "r1", "Switcher.ts"}, {"c2", "r1", "Switcher.ts"}, {"c3", "c3", "store.ts"},
+	} {
+		drafts = append(drafts, fmt.Sprintf(`{"claim":%q,"issue":%q,"grade":2,"quote":%q,"evidence":"clearTimeout(timer)","reason":"fixture",`, x.claim, x.issue, x.quote)+source)
+	}
+	// Aliases follow text hashes, so find which claim is about store.ts.
+	valid := `[` + strings.Join(drafts, ",") + `]`
+	for _, order := range [][3]string{{"c1", "c2", "c3"}, {"c1", "c3", "c2"}, {"c3", "c2", "c1"}} {
+		candidate := strings.NewReplacer(`"c1"`, `"`+order[0]+`"`, `"c2"`, `"`+order[1]+`"`, `"c3"`, `"`+order[2]+`"`).Replace(valid)
+		if strings.Contains(check(candidate), "Valid.") {
+			valid = candidate
+			break
+		}
+	}
+	if !strings.Contains(check(valid), "Valid.") {
+		t.Fatalf("rejected a valid draft: %s", check(valid))
+	}
+	for _, tc := range []struct{ old, new, want string }{
+		{`"quote":"store.ts"`, `"quote":"store ... quota"`, "quote is not an exact substring"},
+		{`"evidence":"clearTimeout(timer)"`, `"evidence":"clearTimeout( timer )"`, "evidence is not an exact substring"},
+		{`"quote":"clearTimeout(timer)"`, `"quote":"persist(id, edits)\n"`, "quote not found in"},
+		{`"path":"store.ts"`, `"path":"src/store.ts"`, "no file"},
+		{`[{`, `[{"claim":"_check","issue":"_check","grade":0,"quote":"x","evidence":"x","reason":"x",` + source + `,{`, "got 4 decisions for 3 claims"},
+		{`"issue":"r1"`, `"issue":"r2"`, "invalid issue"},
+		{`"attribution":"introduced"`, `"attribution":"uncertain"`, "only introduced claims"},
+	} {
+		got := check(strings.Replace(valid, tc.old, tc.new, 1))
+		if !strings.Contains(got, tc.want) || strings.Contains(got, "Valid.") {
+			t.Errorf("%s: got %s", tc.new, got)
+		}
+	}
+	// Report every bad citation together, without private IDs.
+	all := check(strings.ReplaceAll(valid, `"attribution":"introduced"`, `"attribution":"uncertain"`))
+	if strings.Count(all, "only introduced claims") != 2 || strings.Contains(all, "private") || strings.Contains(all, "cancelled-write") {
+		t.Error(all)
+	}
+	if strings.Contains(journal.String(), `"queries"`) || !strings.Contains(journal.String(), `"check":{"decisions"`) {
+		t.Error("expected drafts in the journal, separate from lookup rounds")
+	}
+}

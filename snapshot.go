@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -168,13 +169,23 @@ func (s snapshot) verify(src *sources) error {
 	if src == nil {
 		return errors.New("missing source comparison")
 	}
-	for name, refs := range map[string][]citation{"base": src.Base, "head": src.Head} {
+	if !slices.Contains([]string{"introduced", "pre-existing", "uncertain"}, src.Attribution) {
+		return fmt.Errorf("invalid attribution %q", src.Attribution)
+	}
+	if strings.TrimSpace(src.Comparison) == "" || len(src.Base) == 0 || len(src.Head) == 0 {
+		return errors.New("expected a comparison with both base and head citations")
+	}
+	var errs []error
+	for n, refs := range [][]citation{src.Base, src.Head} {
+		name := []string{"base", "head"}[n]
 		for _, ref := range refs {
 			blob, err := s.file(s.revs[name], ref.Path)
-			if err != nil || strings.TrimSpace(ref.Quote) == "" || !bytes.Contains(blob, []byte(ref.Quote)) {
-				return fmt.Errorf("unverifiable %s citation in %q", name, ref.Path)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("no file %q at %s", ref.Path, name))
+			} else if strings.TrimSpace(ref.Quote) == "" || !bytes.Contains(blob, []byte(ref.Quote)) {
+				errs = append(errs, fmt.Errorf("quote not found in %q at %s", ref.Path, name))
 			}
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }

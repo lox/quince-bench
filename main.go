@@ -13,7 +13,7 @@ import (
 func main() {
 	model := flag.String("judge", "", "judge one case with this model instead of scoring saved judgments")
 	endpoint := flag.String("endpoint", "", "full Chat Completions URL for -judge")
-	port := flag.String("lookup", "", "serve one case's source on a loopback MCP port; write private lookup history to stdout")
+	port := flag.String("lookup", "", "serve one case's source and draft checks on a loopback MCP port; write a private journal to stdout")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, `Usage: quince-bench < reviews.json
        QUINCE_BENCH_REPO=GIT_DIR quince-bench -judge MODEL -endpoint URL < case.json

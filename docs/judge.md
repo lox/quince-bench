@@ -42,11 +42,13 @@ umask 077
 mise run lookup < "$trial/case.json" > "$trial/turns.jsonl"
 ```
 
-Allow only the `lookup` tool at `http://127.0.0.1:4100/mcp` (`LOOKUP_PORT` overrides the port). The server accepts JSON POST requests over Streamable HTTP. For example, a client can call `lookup` with `{"lookups":[{"revision":"base","path":"store.ts"},{"revision":"head","search":"clearTimeout"}]}`. The text result contains `results` and `rounds_left`.
+Allow only the `lookup` and `check` tools at `http://127.0.0.1:4100/mcp` (`LOOKUP_PORT` overrides the port). The server accepts JSON POST requests over Streamable HTTP. For example, a client can call `lookup` with `{"lookups":[{"revision":"base","path":"store.ts"},{"revision":"head","search":"clearTimeout"}]}`. The text result contains `results` and `rounds_left`.
 
-Give the agent the rubric and **only the blinded packet**: diff, context, reference descriptions and claim text under aliases. Have it call the tool instead of returning lookup messages. The private case stays with the operator. All clients share 12 rounds. Stop the server after each case and start a fresh one with a new journal for the next case.
+Give the agent the rubric and **only the blinded packet**: diff, context, reference descriptions and claim text under aliases. Have it call `lookup` instead of returning lookup messages. The private case stays with the operator. All clients share 12 rounds. Stop the server after each case and start a fresh one with a new journal for the next case.
 
-The [server](../lookup.go) writes one JSON line per successful round with `queries` and `reply`, including source text. [Protect the journal](results.md) like the case. It contains no verdicts. Save the agent's final response separately and replay the rounds and verdict through the judge checks before scoring.
+Have the agent pass its complete draft to `check` before answering, as `{"decisions":[...]}` with each claim's source comparison nested under `source`. The tool applies the same rules as the built-in judge and lists every missing claim, inconsistent match and inexact quotation by alias. It never assesses a verdict or uses a lookup round.
+
+The [server](../lookup.go) writes one JSON line per successful call: `queries` and `reply` for a lookup round, `check` and `reply` for a draft. Both include source text, and drafts include verdicts. [Protect the journal](results.md) like the case. Compare drafts to see whether a verdict changed while its citations were being fixed. Save the agent's final response separately and replay the lookup rounds and verdict through the judge checks before scoring. An agent can skip or ignore `check`.
 
 ## Inspect decisions before comparing releases
 

@@ -20,6 +20,7 @@ import (
 // client must not reset the budget or reorder the replay journal.
 type lookupServer struct {
 	source  snapshot
+	packet  packet
 	mu      sync.Mutex
 	round   int
 	journal *json.Encoder
@@ -30,11 +31,16 @@ func newLookupServer(in io.Reader, journal io.Writer) (*lookupServer, error) {
 	if err := decode(in, &c); err != nil {
 		return nil, fmt.Errorf("read case: %w", err)
 	}
-	s, _, err := c.snapshot()
+	p, _, err := c.blind()
 	if err != nil {
 		return nil, err
 	}
-	return &lookupServer{source: s, journal: json.NewEncoder(journal)}, nil
+	s, diff, err := c.snapshot()
+	if err != nil {
+		return nil, err
+	}
+	p.Diff = diff
+	return &lookupServer{source: s, packet: p, journal: json.NewEncoder(journal)}, nil
 }
 
 func serveLookup(in io.Reader, journal io.Writer, port string) error {
@@ -63,6 +69,23 @@ const lookupTools = `{"tools":[{
       "type":"object","required":["revision"],"additionalProperties":false,"properties":{
         "revision":{"type":"string","enum":["base","head"]},
         "path":{"type":"string"},"search":{"type":"string"},"offset":{"type":"integer","minimum":0}
+      }
+    }}
+  }}
+},{
+  "name":"check",
+  "description":"Check a complete draft answer before returning it. Reports missing or extra claims, inconsistent matches, and quotes or citations that are not word for word in their source. It does not assess whether a verdict is right and does not use a lookup round.",
+  "annotations":{"readOnlyHint":true},
+  "inputSchema":{"type":"object","required":["decisions"],"additionalProperties":false,"properties":{
+    "decisions":{"type":"array","minItems":1,"items":{
+      "type":"object","required":["claim","issue","grade","quote","evidence","reason","source"],"additionalProperties":false,"properties":{
+        "claim":{"type":"string"},"issue":{"type":"string"},"grade":{"type":"integer","minimum":0,"maximum":3},
+        "quote":{"type":"string"},"evidence":{"type":"string"},"reason":{"type":"string"},
+        "source":{"type":"object","required":["attribution","comparison","base","head"],"additionalProperties":false,"properties":{
+          "attribution":{"type":"string","enum":["introduced","pre-existing","uncertain"]},"comparison":{"type":"string"},
+          "base":{"type":"array","minItems":1,"items":{"type":"object","required":["path","quote"],"additionalProperties":false,"properties":{"path":{"type":"string"},"quote":{"type":"string"}}}},
+          "head":{"type":"array","minItems":1,"items":{"type":"object","required":["path","quote"],"additionalProperties":false,"properties":{"path":{"type":"string"},"quote":{"type":"string"}}}}
+        }}
       }
     }}
   }}
@@ -132,18 +155,31 @@ func (s *lookupServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(reply)
 }
 
-var errJournal = errors.New("could not record lookup round")
+var errJournal = errors.New("could not record tool call")
 
 func (s *lookupServer) call(params json.RawMessage) (string, error) {
 	var call struct {
 		Name      string
-		Arguments struct{ Lookups json.RawMessage }
+		Arguments json.RawMessage
 		Meta      json.RawMessage `json:"_meta"`
 	}
+	if decode(bytes.NewReader(params), &call) != nil {
+		return "", errors.New("expected a tool name and arguments")
+	}
+	switch call.Name {
+	case "lookup":
+		return s.lookup(call.Arguments)
+	case "check":
+		return s.check(call.Arguments)
+	}
+	return "", errors.New("unknown tool")
+}
+
+func (s *lookupServer) lookup(params json.RawMessage) (string, error) {
 	// Preserve the original queries for replay, including explicit zero offsets.
+	var args struct{ Lookups json.RawMessage }
 	var queries []lookup
-	if decode(bytes.NewReader(params), &call) != nil || call.Name != "lookup" ||
-		decode(bytes.NewReader(call.Arguments.Lookups), &queries) != nil {
+	if decode(bytes.NewReader(params), &args) != nil || decode(bytes.NewReader(args.Lookups), &queries) != nil {
 		return "", errors.New("expected lookup with a lookups array")
 	}
 	for _, q := range queries {
@@ -157,9 +193,37 @@ func (s *lookupServer) call(params json.RawMessage) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := s.journal.Encode(map[string]json.RawMessage{"queries": call.Arguments.Lookups, "reply": data}); err != nil {
+	if err := s.journal.Encode(map[string]json.RawMessage{"queries": args.Lookups, "reply": data}); err != nil {
 		return "", errJournal
 	}
 	s.round++
 	return string(data), nil
+}
+
+// check applies the judge's own rules. Drafts are recorded so an operator can
+// see whether a verdict changed while its citations were being fixed.
+func (s *lookupServer) check(params json.RawMessage) (string, error) {
+	var args struct {
+		Decisions []struct {
+			decision
+			Source *sources
+		}
+	}
+	if err := decode(bytes.NewReader(params), &args); err != nil {
+		return "", fmt.Errorf("expected check with a decisions array: %w", err)
+	}
+	decisions, srcs := make([]decision, len(args.Decisions)), map[string]*sources{}
+	for n, d := range args.Decisions {
+		decisions[n], srcs[d.Claim] = d.decision, d.Source
+	}
+	text := "Valid. Return these decisions unchanged."
+	if _, err := s.packet.verify(s.source, decisions, srcs); err != nil {
+		text = err.Error()
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.journal.Encode(map[string]any{"check": params, "reply": text}); err != nil {
+		return "", errJournal
+	}
+	return text, nil
 }
