@@ -4,6 +4,33 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 26 December 2026 · Quince Bench 25: ten models as the only reviewer
+
+**No model found clearly more bugs than GPT-6.2 Sol.** GPT-6.3 Astra and Gemini 4 Neon scored about the same at roughly three and four times the cost. The other seven found fewer.
+
+| Reviewer | Effort | Fixes /84 | High /10 | Change from Sol, 95% interval | Comments | Weak claims | Cost/PR |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | high | 60–62 | 9 | −5.6 to +10.3 | 197 | 18–21% | $1.78 |
+| GPT-6.3 Astra | medium | 60 | 8 | −9.7 to +8.7 | 153 | 2–7% | $1.11 |
+| GPT-6.2 Sol | medium | 59 | 9 | baseline | 157 | 1–5% | $0.40 |
+| Claude Opus 5.6 | medium | 49–51 | 9 | −18.2 to −1.9 | 170 | 5–9% | $1.03 |
+| Gemini 4 Hydrogen | high | 47 | 8 | −21.0 to −7.1 | 126 | 11–19% | $0.84 |
+| Claude Sonnet 5.6 | high | 46 | 9 | −21.6 to −9.1 | 125 | 4–5% | $0.52 |
+| DeepSeek V4.1 Flash | high | 46 | 8 | −26.7 to −4.4 | 140 | 21–23% | $0.11 |
+| Claude Opus 5.5 | medium | 33 | 9 | −40.4 to −21.5 | 80 | 11–19% | $0.76 |
+| GLM 5.3 Flash | high | 19–21 | 4 | −59.5 to −33.7 | 82 | 20–31% | $0.08 |
+| Grok 4.7 | high | 7–9 | 2–3 | −72.6 to −50.0 | 50 | 46–47% | $1.68 |
+
+Ranges in the score columns show the two judges. Intervals are percentage points of actionable recall and span both judges. Weak claims are those a judge graded 0 or 1: wrong, irrelevant or without a demonstrated failure. Every model missed the same high-severity bug. The ten reviewers together covered 76 of 84.
+
+**These scores are not comparable with the 137-PR table.** We took 25 PRs from 25 different owners in a fixed hash order, choosing eight with high-severity bugs. They contain 84 known bugs: ten high, 40 medium and 34 low. We ran seven models once each on the same prompt and snapshots, and reused saved Sol, Sonnet and DeepSeek reviews and grades. Effort settings are each model’s default, so they differ. The Opus threads did not record theirs. The sample is too small to separate models a few fixes apart.
+
+Fable and Neon each graded all 1,070 new claims blind. They agreed on the matching bug for 1,055, and on whether the claim was fully actionable for 896. Neon also judged its own reviews: it credited them with 62 fixes and Fable with 60.
+
+Neon judged the new claims through Antigravity; the reused grades came from its earlier route. In a five-PR pilot, that route matched 44 of 44 earlier grades and 43 of 44 bug matches. We rejected four of its first 12 ballots: two had inexact quotes, one cited the wrong file and one contained an extra entry. We then added a tool that lets the judge check citations and format before answering, and reran those four in full. It never assesses verdicts. The eight ballots accepted before the change stand. Across the 40 later ballots, one claim’s verdict changed between drafts.
+
+Costs apply December 2026 API list prices to recorded tokens, except DeepSeek, which uses recorded Amp charges. They exclude judging. A SQL recount from the raw judge answers matched every count for the seven new models.
+
 ## 23 December 2026 · Replay: anchor comments that start one line early
 
 **Sol + DeepSeek recovered one actionable fix.** Both reviewers had diagnosed the same medium-severity bug, but Quince discarded both comments because their ranges started one line before the change. [Quince d79e996](https://github.com/lox/quince/commit/d79e9968238775b45a21ee115249f6ce6bdc56a6) trims that line only if the next line changed and falls inside the reported range. One comment survived overlap filtering. The default pair gained 0.20 percentage points of actionable recall (paired 95% interval 0.00 to 0.67). High-severity coverage and pass/fail decisions stayed the same in every row.
