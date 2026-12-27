@@ -4,6 +4,21 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 27 December 2026 · Impact list replay: find affected files with code search
+
+**Don't build it.** We wanted Quince to list the unchanged files a PR might affect, so reviewers would check code they otherwise miss. On saved PRs, the list was no better than picking the nearest files by directory.
+
+The generator used only the diff and head snapshot, with no model. It ranked unchanged files by the rare names they share with the change. It ranked first any file that mentions at least half of a new file’s siblings but not the new file. We fixed the rules, the ten-file limit and the pass mark before scoring 136 completed PRs. The pass mark was at least half of the primary bugs, and at least 1.5 times the hits of the nearest-files list.
+
+| Bugs citing unchanged files | Bugs | Impact list, top 10 | Nearest files, top 10 |
+| --- | ---: | ---: | ---: |
+| **Primary:** reviewers never saw a cited passage | 17 | 2 | 2 |
+| All | 152 | 67 | 21 |
+
+Both rows exclude the three PRs that inspired the idea. A hit means the list names at least one cited file; in the primary row, it must be one whose cited passage no reviewer saw. The list mostly recovered files the reviewers had already found. The sibling rule found the unregistered test entry point that inspired it, but none of the 17 primary bugs. It produced 135 leads across 58 PRs.
+
+A median of seven of the ten files per PR never appeared by name in the reviewers' saved records, so checking the list would add work. The primary set is small, and each bug's evidence may not cite every useful file. This tested only whether search finds the files, not whether a reviewer would then find the bug.
+
 ## 26 December 2026 · Quince Bench 25: ten models as the only reviewer
 
 **No model found clearly more bugs than GPT-6.2 Sol.** GPT-6.3 Astra and Gemini 4 Neon scored about the same at roughly three and four times the cost. The other seven found fewer.
