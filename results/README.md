@@ -4,6 +4,21 @@ We compare changes against the [21 December 2026 release baseline](2026-12-21/) 
 
 Claude Fable 5.2 and Gemini 4 Neon independently count bugs for which a published comment explains the cause, consequence, trigger and a safe fix. We ran each configuration once. The [paired 95% intervals](../docs/methodology.md#7-interpret-and-reproduce-a-result) reflect the mix of projects across 20,000 resamples of whole repositories. They cannot estimate variation between model runs.
 
+## 27 December 2026 · Replay: keep the more severe comment when reviews overlap
+
+**Two more high-severity bugs now block the PR.** When both reviewers commented on the same lines, Quince always kept the first reviewer’s version. DeepSeek had rated both bugs high, but Quince published only Sol’s medium-rated comments. [Quince e9602fa](https://github.com/lox/quince/commit/e9602fab4814e38d37a8235c892f7ccd9e21efb3) also keeps an overlapping second comment if it is more severe than every first-review comment it overlaps.
+
+| Sol + DeepSeek | Fable fixes | Neon fixes | High fixes, each | High bugs in blocking comments, each | Comments | Failed checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 316/502 | 312/502 | 36/40 | 25/40 | 966 | 67 |
+| After | 316/502 | 312/502 | 36/40 | 27/40 | 977 | 67 |
+
+The new rule publishes 13 more blocking comments across 11 PRs. Eleven repeat a problem Sol had already raised at a lower severity, and two describe a different one. **We have not audited whether all 13 deserve to block.** Two medium comments lost their place under the 20-comment cap. Both judges had accepted them as actionable, but neither matches one of the 502 known bugs. No check outcome could change, because DeepSeek runs only after Sol finds two high or critical issues.
+
+We found the flaw while examining the 11 high-severity bugs that Quince published only as warnings, so the gain comes from the same PRs that prompted the fix. For the other nine, every reviewer that reported the bug rated it medium. The PRs behind ten of the 11 already failed for another reason that our audit considered worth blocking.
+
+We replayed the saved GPT-6.2 Sol and DeepSeek V4.1 Flash reviews from 136 completed PRs through the old and new Go code, both with the 23 December anchoring fix. We reused both judges’ saved grades and ran no models. The 13 misses on the failed setup still count.
+
 ## 27 December 2026 · Impact list replay: find affected files with code search
 
 **Don't build it.** We wanted Quince to list the unchanged files a PR might affect, so reviewers would check code they otherwise miss. On saved PRs, the list was no better than picking the nearest files by directory.
